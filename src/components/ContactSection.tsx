@@ -127,6 +127,8 @@ export const ContactSection: React.FC = memo(() => {
                 href={PERSONAL_INFO.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-vl-contact="true"
+                data-vl-accent="#50E3D1"
                 className="flex items-center justify-between rounded-2xl bg-[#1b142d] p-4 ring-1 ring-white/10 transition hover:ring-[#50E3D1]"
               >
                 <div>
@@ -144,6 +146,8 @@ export const ContactSection: React.FC = memo(() => {
                 href={PERSONAL_INFO.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-vl-contact="true"
+                data-vl-accent="#FF72B6"
                 className="flex items-center justify-between rounded-2xl bg-[#1b142d] p-4 ring-1 ring-white/10 transition hover:ring-[#FF72B6]"
               >
                 <div>
@@ -178,6 +182,8 @@ export const ContactSection: React.FC = memo(() => {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      data-vl-contact="true"
+                      data-vl-accent="#50E3D1"
                       onClick={handleCopyEmail}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-3.5 py-2 text-xs font-bold text-[#FFF4E6] ring-1 ring-white/12 hover:ring-[#50E3D1]"
                     >
@@ -195,6 +201,8 @@ export const ContactSection: React.FC = memo(() => {
                     </button>
                     <a
                       href={`mailto:${PERSONAL_INFO.links.email}`}
+                      data-vl-contact="true"
+                      data-vl-accent="#FFAC60"
                       className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF72B6] to-[#FFAC60] px-4 py-2 text-xs font-extrabold text-[#151020]"
                     >
                       <Send className="h-3.5 w-3.5" />

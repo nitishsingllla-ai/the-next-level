@@ -158,7 +158,7 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
       </div>
 
       {/* Layered Original World Artwork + Morphing Vector Stage */}
-      <div className="relative aspect-[16/7] min-h-[250px] w-full overflow-hidden">
+      <div data-vl-world={project.id} className="relative aspect-[16/7] min-h-[250px] w-full overflow-hidden">
         <img
           ref={imageRef}
           src={project.artworkUrl}

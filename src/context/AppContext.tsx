@@ -16,6 +16,7 @@ import {
   type PersonalProject,
   type ThemeMode,
 } from '../data/portfolioData'
+import { type CursorMode, viceLensStore } from '../motion/viceLensStore'
 
 export interface PrivacySettings {
   hideEmail: boolean
@@ -53,6 +54,11 @@ interface AppActionsValue {
   setGraphicsQuality: (q: GraphicsQuality) => void
   setReduceMotion: (val: boolean) => void
   setPauseBackground: (val: boolean) => void
+  setCursorMode: (mode: CursorMode) => void
+  setCursorContextEffects: (val: boolean) => void
+  setCursorGpsTrail: (val: boolean) => void
+  setCursorClickEffects: (val: boolean) => void
+  setSoundEnabled: (val: boolean) => void
   setPrivacy: React.Dispatch<React.SetStateAction<PrivacySettings>>
   markLocationVisited: (id: CityLocation['id']) => void
   resetExploration: () => void
@@ -79,6 +85,11 @@ interface AppStateValue {
   resolvedQuality: 'ultra' | 'balanced' | 'lite'
   reduceMotion: boolean
   pauseBackground: boolean
+  cursorMode: CursorMode
+  cursorContextEffects: boolean
+  cursorGpsTrail: boolean
+  cursorClickEffects: boolean
+  soundEnabled: boolean
   privacy: PrivacySettings
   journeyToastVisible: boolean
   activeProjectId: PersonalProject['id']
@@ -147,6 +158,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     readStored<boolean>('tnl_pause_bg', false),
   )
 
+  const [cursorMode, setCursorModeState] = useState<CursorMode>(() =>
+    readStored<CursorMode>('tnl_cursor_mode', 'vice-lens'),
+  )
+  const [cursorContextEffects, setCursorContextEffectsState] = useState<boolean>(() =>
+    readStored<boolean>('tnl_cursor_context', true),
+  )
+  const [cursorGpsTrail, setCursorGpsTrailState] = useState<boolean>(() =>
+    readStored<boolean>('tnl_cursor_gps', true),
+  )
+  const [cursorClickEffects, setCursorClickEffectsState] = useState<boolean>(() =>
+    readStored<boolean>('tnl_cursor_clicks', true),
+  )
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() =>
+    readStored<boolean>('tnl_ui_sound', false),
+  )
+
   const [privacy, setPrivacy] = useState<PrivacySettings>(() =>
     readStored<PrivacySettings>('tnl_privacy', { hideEmail: false, hideHometown: false }),
   )
@@ -200,6 +227,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore
     }
   }, [pauseBackground])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('tnl_cursor_mode', JSON.stringify(cursorMode))
+      window.localStorage.setItem('tnl_cursor_context', JSON.stringify(cursorContextEffects))
+      window.localStorage.setItem('tnl_cursor_gps', JSON.stringify(cursorGpsTrail))
+      window.localStorage.setItem('tnl_cursor_clicks', JSON.stringify(cursorClickEffects))
+      window.localStorage.setItem('tnl_ui_sound', JSON.stringify(soundEnabled))
+    } catch {
+      // ignore
+    }
+    viceLensStore.setConfig({
+      enabled: mode === 'story' && !introActive,
+      mode: cursorMode,
+      contextEffects: cursorContextEffects,
+      gpsTrail: cursorGpsTrail,
+      clickEffects: cursorClickEffects,
+      soundEnabled,
+      reduceMotion,
+    })
+  }, [
+    mode,
+    introActive,
+    cursorMode,
+    cursorContextEffects,
+    cursorGpsTrail,
+    cursorClickEffects,
+    soundEnabled,
+    reduceMotion,
+  ])
 
   useEffect(() => {
     try {
@@ -282,6 +339,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setGraphicsQuality = useCallback((q: GraphicsQuality) => setGraphicsQualityState(q), [])
   const setReduceMotion = useCallback((v: boolean) => setReduceMotionState(v), [])
   const setPauseBackground = useCallback((v: boolean) => setPauseBackgroundState(v), [])
+  const setCursorMode = useCallback((m: CursorMode) => setCursorModeState(m), [])
+  const setCursorContextEffects = useCallback((v: boolean) => setCursorContextEffectsState(v), [])
+  const setCursorGpsTrail = useCallback((v: boolean) => setCursorGpsTrailState(v), [])
+  const setCursorClickEffects = useCallback((v: boolean) => setCursorClickEffectsState(v), [])
+  const setSoundEnabled = useCallback((v: boolean) => setSoundEnabledState(v), [])
 
   const resolvedQuality: 'ultra' | 'balanced' | 'lite' = useMemo(() => {
     if (mode === 'faculty' || reduceMotion) return 'lite'
@@ -448,6 +510,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGraphicsQuality,
       setReduceMotion,
       setPauseBackground,
+      setCursorMode,
+      setCursorContextEffects,
+      setCursorGpsTrail,
+      setCursorClickEffects,
+      setSoundEnabled,
       setPrivacy,
       markLocationVisited,
       resetExploration,
@@ -469,6 +536,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGraphicsQuality,
       setReduceMotion,
       setPauseBackground,
+      setCursorMode,
+      setCursorContextEffects,
+      setCursorGpsTrail,
+      setCursorClickEffects,
+      setSoundEnabled,
       markLocationVisited,
       resetExploration,
       clearCameraCue,
@@ -487,6 +559,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolvedQuality,
       reduceMotion,
       pauseBackground,
+      cursorMode,
+      cursorContextEffects,
+      cursorGpsTrail,
+      cursorClickEffects,
+      soundEnabled,
       privacy,
       journeyToastVisible,
       activeProjectId,
@@ -505,6 +582,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolvedQuality,
       reduceMotion,
       pauseBackground,
+      cursorMode,
+      cursorContextEffects,
+      cursorGpsTrail,
+      cursorClickEffects,
+      soundEnabled,
       privacy,
       journeyToastVisible,
       activeProjectId,

@@ -16,6 +16,16 @@ export const SettingsModal: React.FC = () => {
     setReduceMotion,
     pauseBackground,
     setPauseBackground,
+    cursorMode,
+    setCursorMode,
+    cursorContextEffects,
+    setCursorContextEffects,
+    cursorGpsTrail,
+    setCursorGpsTrail,
+    cursorClickEffects,
+    setCursorClickEffects,
+    soundEnabled,
+    setSoundEnabled,
     privacy,
     setPrivacy,
     resetExploration,
@@ -122,6 +132,71 @@ export const SettingsModal: React.FC = () => {
               className="h-4 w-4 accent-[#50E3D1]"
             />
           </label>
+          <div className="border-t border-white/10 pt-2.5">
+            <div className="mb-2 text-[11px] font-bold tracking-widest text-[#50E3D1] uppercase">
+              Vice Lens Cursor Mode
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['vice-lens', 'Vice Lens'],
+                  ['minimal', 'Minimal Cursor'],
+                  ['native', 'Native Cursor'],
+                ] as const
+              ).map(([modeKey, label]) => (
+                <button
+                  key={modeKey}
+                  type="button"
+                  onClick={() => setCursorMode(modeKey)}
+                  className={`rounded-xl border py-1.5 text-[11px] font-bold transition ${
+                    cursorMode === modeKey
+                      ? 'border-[#50E3D1] bg-[#50E3D1] text-[#151020]'
+                      : 'border-white/15 bg-[#1b142d] text-[#FFF4E6]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
+                <span>Context-Aware Effects</span>
+                <input
+                  type="checkbox"
+                  checked={cursorContextEffects}
+                  onChange={(e) => setCursorContextEffects(e.target.checked)}
+                  className="h-4 w-4 accent-[#50E3D1]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
+                <span>GPS Trail</span>
+                <input
+                  type="checkbox"
+                  checked={cursorGpsTrail}
+                  onChange={(e) => setCursorGpsTrail(e.target.checked)}
+                  className="h-4 w-4 accent-[#50E3D1]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
+                <span>Click Effects</span>
+                <input
+                  type="checkbox"
+                  checked={cursorClickEffects}
+                  onChange={(e) => setCursorClickEffects(e.target.checked)}
+                  className="h-4 w-4 accent-[#50E3D1]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
+                <span>UI Audio Pulse</span>
+                <input
+                  type="checkbox"
+                  checked={soundEnabled}
+                  onChange={(e) => setSoundEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[#FFAC60]"
+                />
+              </label>
+            </div>
+          </div>
         </div>
 
         {/* Deployment Privacy Controls */}

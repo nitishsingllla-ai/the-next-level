@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react'
 import { useAppCore } from '../context/AppContext'
 import { attachCssParallax } from '../motion/motionEngine'
+import { viceLensStore } from '../motion/viceLensStore'
 import { BayCinemagraphCanvas } from './BayCinemagraphCanvas'
 
 interface TropicalBackdropProps {
@@ -11,11 +12,30 @@ interface TropicalBackdropProps {
 
 export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
   ({ interactiveParallax = true, cameraRef, atmosRef }) => {
-    const { theme, resolvedQuality, reduceMotion, pauseBackground } = useAppCore()
+    const {
+      theme,
+      resolvedQuality,
+      reduceMotion,
+      pauseBackground,
+      introActive,
+      cursorMode,
+      cursorContextEffects,
+    } = useAppCore()
     const rootRef = useRef<HTMLDivElement | null>(null)
+    const parallaxBoxRef = useRef<HTMLDivElement | null>(null)
+    const nightLayerRef = useRef<HTMLDivElement | null>(null)
     const [offscreenPaused, setOffscreenPaused] = useState(false)
 
     const motionPaused = reduceMotion || pauseBackground || resolvedQuality === 'lite'
+    const isFinePointer =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(any-pointer: fine)')?.matches ?? true)
+    const lensEnabled =
+      !introActive &&
+      !reduceMotion &&
+      isFinePointer &&
+      cursorMode === 'vice-lens' &&
+      cursorContextEffects
 
     useEffect(() => {
       const enabled = interactiveParallax && !motionPaused && !offscreenPaused
@@ -36,6 +56,40 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
       return () => observer.disconnect()
     }, [])
 
+    // Sub-pixel synchronized Night Reality Lens reveal clipped cleanly via GPU clip-path
+    useEffect(() => {
+      const nightLayer = nightLayerRef.current
+      const box = parallaxBoxRef.current
+      if (!nightLayer || !box) return
+
+      if (!lensEnabled || offscreenPaused) {
+        nightLayer.style.opacity = '0'
+        nightLayer.style.clipPath = 'circle(0px at 50% 50%)'
+        return
+      }
+
+      const unsub = viceLensStore.subscribe((f) => {
+        if (f.lensRadius < 1) {
+          nightLayer.style.opacity = '0'
+          nightLayer.style.clipPath = 'circle(0px at 50% 50%)'
+          return
+        }
+
+        const rect = box.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return
+
+        const scaleX = box.offsetWidth / rect.width
+        const localX = (f.sx - rect.left) * scaleX
+        const localY = (f.sy - rect.top) * (box.offsetHeight / rect.height)
+        const localR = f.lensRadius * scaleX
+
+        nightLayer.style.opacity = Math.min(1, f.lensRadius / 24).toFixed(3)
+        nightLayer.style.clipPath = `circle(${localR.toFixed(1)}px at ${localX.toFixed(1)}px ${localY.toFixed(1)}px)`
+      })
+
+      return unsub
+    }, [lensEnabled, offscreenPaused])
+
     // Subtle atmospheric theme grading — preserves bright sunset, pink clouds & golden city!
     const themeTint =
       theme === 'sunrise'
@@ -52,9 +106,10 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
         className="pointer-events-none absolute inset-0 overflow-hidden select-none"
         style={{ '--px': '0', '--py': '0' } as React.CSSProperties}
       >
-        {/* GPU Camera Layer with 1:1 locked Bay Cinemagraph Water Surface */}
+        {/* GPU Camera Layer with 1:1 locked Bay Cinemagraph & Night Reality Reveal */}
         <div ref={cameraRef} className="absolute inset-0 will-change-transform">
           <div
+            ref={parallaxBoxRef}
             className="absolute inset-[-2.5%] will-change-transform"
             style={{
               transform: motionPaused
@@ -80,10 +135,31 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
               active={!motionPaused}
               paused={offscreenPaused || motionPaused}
             />
+
+            {/* Matching Neon Nighttime N-City Artwork revealed exclusively inside Vice Lens */}
+            {lensEnabled && (
+              <div
+                ref={nightLayerRef}
+                className="pointer-events-none absolute inset-0"
+                style={{ opacity: 0, clipPath: 'circle(0px at 50% 50%)' }}
+              >
+                <img
+                  src="/assets/art/ncity-hero-night-1600.jpg"
+                  srcSet="/assets/art/ncity-hero-night-800.jpg 800w, /assets/art/ncity-hero-night-1600.jpg 1600w"
+                  sizes="100vw"
+                  alt=""
+                  width={1600}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Soft Atmospheric Sun Rays & Slow Cloud Warmth (Zero hard lines or fake shapes) */}
+        {/* Soft Atmospheric Sun Rays & Slow Cloud Warmth */}
         <div ref={atmosRef} className="absolute inset-0">
           {!motionPaused && (
             <div

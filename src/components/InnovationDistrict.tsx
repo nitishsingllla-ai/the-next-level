@@ -93,6 +93,10 @@ export const InnovationDistrict: React.FC = memo(() => {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                data-vl-project="true"
+                data-vl-project-name={proj.name}
+                data-vl-project-category={proj.category}
+                data-vl-accent={tabAccent}
                 onClick={() => setActiveProjectId(proj.id)}
                 className={`rounded-2xl p-4 text-left transition duration-150 ${
                   active

@@ -140,10 +140,17 @@ export const AchievementGallery: React.FC = memo(() => {
               {CLUB_MEMBERSHIPS.map((club) => (
                 <article
                   key={club.id}
+                  data-vl-club="true"
+                  data-vl-accent={club.accent}
                   onMouseEnter={() => setEngineClubAccent(club.accent)}
-                  className="group flex items-center gap-5 rounded-2xl bg-[#1b142d]/88 p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-[#221a38]"
+                  className="group relative flex items-center gap-5 overflow-hidden rounded-2xl bg-[#1b142d]/88 p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-[#221a38] hover:ring-1 hover:ring-white/25"
                 >
-                  <div className="transition-transform duration-200 group-hover:scale-105">
+                  {/* Subtle Metallic Illumination Sweep on Emblem Hover */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-y-8 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/14 to-transparent opacity-0 transition-all duration-700 group-hover:left-[125%] group-hover:opacity-100"
+                  />
+                  <div className="relative z-10 transition-transform duration-200 group-hover:scale-105">
                     <ClubEmblem type={club.emblemType} accent={club.accent} />
                   </div>
                   <div>

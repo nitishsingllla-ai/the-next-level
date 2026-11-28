@@ -1,8 +1,9 @@
-import React, { memo, useMemo, useState } from 'react'
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Briefcase, Code2, Compass, Cpu, Wrench } from 'lucide-react'
 import { SKILLS_DATA, type SkillItem } from '../data/portfolioData'
-import { useAppActions } from '../context/AppContext'
+import { useAppActions, useAppCore } from '../context/AppContext'
 import { setEngineSkillAccent } from '../motion/scrollEngineStore'
+import { viceLensStore } from '../motion/viceLensStore'
 
 const CATEGORIES: Array<{ id: SkillItem['category']; label: string }> = [
   { id: 'PROGRAMMING', label: 'Programming' },
@@ -20,7 +21,57 @@ const PROJECT_NODES = [
 
 export const SkillGarage: React.FC = memo(() => {
   const { navigateToSection } = useAppActions()
+  const { cursorMode, cursorContextEffects, reduceMotion, mode } = useAppCore()
   const [selectedSkillId, setSelectedSkillId] = useState<string>(SKILLS_DATA[0].id)
+  const svgRef = useRef<SVGSVGElement | null>(null)
+  const gravityNodesRef = useRef<Array<SVGCircleElement | null>>([])
+
+  const gravityEnabled =
+    mode === 'story' && !reduceMotion && cursorMode === 'vice-lens' && cursorContextEffects
+
+  // Restrained magnetic attraction/repulsion strictly on decorative SVG node dots (never clickable DOM/text)
+  useEffect(() => {
+    if (!gravityEnabled) {
+      gravityNodesRef.current.forEach((el) => {
+        if (el) el.removeAttribute('transform')
+      })
+      return
+    }
+    return viceLensStore.subscribe((f) => {
+      const svg = svgRef.current
+      if (!svg || !f.inside || f.isTouch || f.zone !== 'skills-gravity') {
+        gravityNodesRef.current.forEach((el) => {
+          if (el && el.hasAttribute('transform')) el.removeAttribute('transform')
+        })
+        return
+      }
+      const rect = svg.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      // Convert pointer viewport position once into SVG 600x375 coordinates (zero per-node reflow!)
+      const ptrSvgX = ((f.sx - rect.left) / rect.width) * 600
+      const ptrSvgY = ((f.sy - rect.top) / rect.height) * 375
+
+      gravityNodesRef.current.forEach((el, idx) => {
+        const proj = PROJECT_NODES[idx]
+        if (!el || !proj) return
+        const nodeX = 419
+        const nodeY = proj.y
+        const dx = ptrSvgX - nodeX
+        const dy = ptrSvgY - nodeY
+        const dist = Math.hypot(dx, dy)
+        if (dist > 150 || dist < 1) {
+          if (el.hasAttribute('transform')) el.removeAttribute('transform')
+          return
+        }
+        const dir = idx % 2 === 0 ? 1 : -0.7
+        const force = (1 - dist / 150) * 6.5 * dir
+        el.setAttribute(
+          'transform',
+          `translate(${((dx / dist) * force).toFixed(2)}, ${((dy / dist) * force).toFixed(2)})`,
+        )
+      })
+    })
+  }, [gravityEnabled])
 
   const selectedSkill = useMemo(
     () => SKILLS_DATA.find((s) => s.id === selectedSkillId) || SKILLS_DATA[0],
@@ -187,6 +238,7 @@ export const SkillGarage: React.FC = memo(() => {
             </div>
 
             <svg
+              ref={svgRef}
               viewBox="0 0 600 375"
               className="w-full"
               role="img"
@@ -243,7 +295,7 @@ export const SkillGarage: React.FC = memo(() => {
                 )
               })}
 
-              {PROJECT_NODES.map((proj) => {
+              {PROJECT_NODES.map((proj, idx) => {
                 const isHighlighted = selectedSkill.connectedProjects.includes(proj.id)
                 return (
                   <g key={proj.id} transform={`translate(404, ${proj.y - 18})`}>
@@ -255,7 +307,15 @@ export const SkillGarage: React.FC = memo(() => {
                       stroke={isHighlighted ? proj.color : 'rgba(255,255,255,0.1)'}
                       strokeWidth={isHighlighted ? 2 : 1}
                     />
-                    <circle cx="15" cy="18" r="4.5" fill={proj.color} />
+                    <circle
+                      ref={(el) => {
+                        gravityNodesRef.current[idx] = el
+                      }}
+                      cx="15"
+                      cy="18"
+                      r="4.5"
+                      fill={proj.color}
+                    />
                     <text
                       x="28"
                       y="22"

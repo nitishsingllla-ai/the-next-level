@@ -25,6 +25,16 @@ export const PersistentNavbar: React.FC = () => {
     setTheme,
     pauseBackground,
     setPauseBackground,
+    cursorMode,
+    setCursorMode,
+    cursorContextEffects,
+    setCursorContextEffects,
+    cursorGpsTrail,
+    setCursorGpsTrail,
+    cursorClickEffects,
+    setCursorClickEffects,
+    soundEnabled,
+    setSoundEnabled,
     activeLocation,
     navigateToSection,
     setDirectorOpen,
@@ -132,7 +142,7 @@ export const PersistentNavbar: React.FC = () => {
               </button>
 
               {utilityOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-white/15 bg-[#1b142d] p-2 shadow-2xl">
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-white/15 bg-[#1b142d] p-2.5 shadow-2xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -194,6 +204,77 @@ export const PersistentNavbar: React.FC = () => {
                       {pauseBackground ? 'Paused' : 'Live'}
                     </span>
                   </button>
+
+                  {/* Vice Lens Cursor Controls inside Experience menu */}
+                  <div className="my-1.5 border-t border-white/10 pt-2">
+                    <div className="px-3 pb-1.5 text-[10px] font-extrabold tracking-widest text-[#FF72B6] uppercase">
+                      Vice Lens Cursor
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 px-1 pb-2" role="group" aria-label="Cursor Mode">
+                      {(
+                        [
+                          ['vice-lens', 'Vice Lens'],
+                          ['minimal', 'Minimal'],
+                          ['native', 'Native'],
+                        ] as const
+                      ).map(([modeKey, label]) => (
+                        <button
+                          key={modeKey}
+                          type="button"
+                          onClick={() => setCursorMode(modeKey)}
+                          className={`rounded-lg py-1.5 text-[10px] font-bold transition ${
+                            cursorMode === modeKey
+                              ? 'bg-[#50E3D1] text-[#151020]'
+                              : 'bg-white/5 text-[#FFF4E6]/80 hover:bg-white/10'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setCursorContextEffects(!cursorContextEffects)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-medium text-[#FFF4E6]/90 hover:bg-white/10"
+                    >
+                      <span>Context-Aware Effects</span>
+                      <span className={cursorContextEffects ? 'text-[#50E3D1]' : 'text-[#a89bb8]'}>
+                        {cursorContextEffects ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCursorGpsTrail(!cursorGpsTrail)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-medium text-[#FFF4E6]/90 hover:bg-white/10"
+                    >
+                      <span>GPS Trail</span>
+                      <span className={cursorGpsTrail ? 'text-[#50E3D1]' : 'text-[#a89bb8]'}>
+                        {cursorGpsTrail ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCursorClickEffects(!cursorClickEffects)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-medium text-[#FFF4E6]/90 hover:bg-white/10"
+                    >
+                      <span>Click Effects</span>
+                      <span className={cursorClickEffects ? 'text-[#50E3D1]' : 'text-[#a89bb8]'}>
+                        {cursorClickEffects ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSoundEnabled(!soundEnabled)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-medium text-[#FFF4E6]/90 hover:bg-white/10"
+                    >
+                      <span>UI Audio Pulse</span>
+                      <span className={soundEnabled ? 'text-[#FFAC60]' : 'text-[#a89bb8]'}>
+                        {soundEnabled ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {

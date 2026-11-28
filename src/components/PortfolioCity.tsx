@@ -100,7 +100,7 @@ export const PortfolioCity: React.FC = memo(() => {
               </button>
             </div>
 
-            <div className="relative aspect-[16/9] w-full overflow-hidden">
+            <div data-vl-map="true" className="relative aspect-[16/9] w-full overflow-hidden">
               <div
                 className="relative h-full w-full transition-transform duration-500 ease-out will-change-transform"
                 style={{

@@ -318,7 +318,8 @@ export const ContributionDashboard: React.FC = memo(() => {
               return (
                 <article
                   key={pr.number}
-                  className="flex min-w-0 flex-col justify-between rounded-2xl bg-[#1b142d]/90 p-5 ring-1 ring-white/10 transition hover:ring-white/25"
+                  data-vl-pr={`#${pr.number}`}
+                  className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-[#1b142d]/90 p-5 ring-1 ring-white/10 transition hover:ring-[#50E3D1]/45"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">

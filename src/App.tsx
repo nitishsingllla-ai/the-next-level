@@ -14,6 +14,7 @@ import { ExplorationTracker } from './components/ExplorationTracker'
 import { PortfolioAssistant } from './components/PortfolioAssistant'
 import { CameraTransitionOverlay } from './components/CameraTransitionOverlay'
 import { DevPerfMonitor } from './components/DevPerfMonitor'
+import { ViceLensOverlay } from './components/ViceLensOverlay'
 import { FacultyMode } from './components/FacultyMode'
 import { CinematicScrollEngine } from './components/CinematicScrollEngine'
 
@@ -87,6 +88,7 @@ const AppShell: React.FC = () => {
       )}
 
       <CameraTransitionOverlay />
+      <ViceLensOverlay />
       <DevPerfMonitor />
 
       <Suspense fallback={null}>

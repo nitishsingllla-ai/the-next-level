@@ -27,7 +27,13 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = memo(({ project
       {/* Left Asymmetric Editorial Column: Actual Screenshot + Architecture Pipeline */}
       <div className="space-y-6 lg:col-span-6">
         {/* Actual Live Deployment Screenshot Frame */}
-        <figure className="overflow-hidden rounded-3xl bg-[#110d1b] ring-1 ring-white/15 shadow-2xl">
+        <figure
+          data-vl-project="true"
+          data-vl-project-name={project.name}
+          data-vl-project-category={project.category}
+          data-vl-accent={project.palette.primary}
+          className="overflow-hidden rounded-3xl bg-[#110d1b] ring-1 ring-white/15 shadow-2xl"
+        >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#1a142a] px-4 py-2.5 text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-bold tracking-wider text-[#50E3D1] uppercase">
               <Monitor className="h-3.5 w-3.5" />

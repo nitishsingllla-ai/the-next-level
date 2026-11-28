@@ -162,7 +162,11 @@ export const HeroEnvironment: React.FC = memo(() => {
   useEffect(() => {
     if (introActive) return
     const timers: number[] = []
-    IDLE_DECODE_URLS.forEach((src, index) => {
+    const isDesktopPointer = window.matchMedia?.('(pointer: fine)')?.matches ?? false
+    const urls = isDesktopPointer
+      ? ['/assets/art/ncity-hero-night-1600.jpg', ...IDLE_DECODE_URLS]
+      : IDLE_DECODE_URLS
+    urls.forEach((src, index) => {
       const id = window.setTimeout(() => {
         const img = new Image()
         img.decoding = 'async'
@@ -252,7 +256,7 @@ export const HeroEnvironment: React.FC = memo(() => {
             </span>
           </h1>
 
-          <div ref={identityRef} className="mt-5 max-w-2xl space-y-2.5">
+          <div ref={identityRef} data-hero-copy="true" className="mt-5 max-w-2xl space-y-2.5">
             <p className="font-heading text-lg font-semibold tracking-wide text-[#FFAC60] sm:text-2xl">
               {PERSONAL_INFO.identity}
             </p>

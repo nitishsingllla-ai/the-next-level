@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
+import gsap from 'gsap'
 import {
   ArrowUpRight,
   Calendar,
@@ -17,6 +18,28 @@ interface PullRequestDetailsProps {
 }
 
 export const PullRequestDetails: React.FC<PullRequestDetailsProps> = ({ pr, onClose }) => {
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const scanBarRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!pr || !cardRef.current) return
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        cardRef.current,
+        { opacity: 0, scale: 0.96, y: 10 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: 'power3.out' },
+      )
+      if (scanBarRef.current) {
+        gsap.fromTo(
+          scanBarRef.current,
+          { yPercent: -100, opacity: 0.9 },
+          { yPercent: 600, opacity: 0, duration: 0.42, ease: 'power2.out' },
+        )
+      }
+    }, cardRef)
+    return () => ctx.revert()
+  }, [pr])
+
   if (!pr) return null
 
   const missionStatus = pr.merged
@@ -34,7 +57,15 @@ export const PullRequestDetails: React.FC<PullRequestDetailsProps> = ({ pr, onCl
       aria-label={`Pull Request #${pr.number} Verification Details`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d0916]/85 p-4 backdrop-blur-md"
     >
-      <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#1b142d] p-6 shadow-2xl">
+      <div
+        ref={cardRef}
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#1b142d] p-6 shadow-2xl"
+      >
+        <div
+          ref={scanBarRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#50E3D1]/25 to-transparent"
+        />
         <button
           type="button"
           onClick={onClose}
