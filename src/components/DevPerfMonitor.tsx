@@ -75,7 +75,7 @@ export const DevPerfMonitor: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-16 left-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#151020]/90 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#50E3D1] shadow-lg backdrop-blur-md hover:border-[#50E3D1]"
+        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#151020]/90 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#50E3D1] shadow-lg backdrop-blur-md hover:border-[#50E3D1]"
       >
         <Activity className="h-3.5 w-3.5" />
         PERF

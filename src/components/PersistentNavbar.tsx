@@ -287,7 +287,7 @@ export const PersistentNavbar: React.FC = () => {
                       </span>
                     </button>
                     <div className="mt-2.5 border-t border-white/10 pt-2">
-                      <ViceFmSettingsPanel compact />
+                      <ViceFmSettingsPanel />
                     </div>
                   </div>
 

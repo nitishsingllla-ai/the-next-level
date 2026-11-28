@@ -35,7 +35,7 @@ export const DevAudioDebugger: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-16 left-24 z-40 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#151020]/90 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#FFAC60] shadow-lg backdrop-blur-md hover:border-[#FFAC60]"
+        className="fixed bottom-4 left-24 z-40 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#151020]/90 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#FFAC60] shadow-lg backdrop-blur-md hover:border-[#FFAC60]"
       >
         <Volume2 className="h-3.5 w-3.5" />
         AUDIO
@@ -49,7 +49,7 @@ export const DevAudioDebugger: React.FC = () => {
       className="fixed bottom-24 left-4 z-50 w-72 rounded-2xl border border-[#FFAC60]/45 bg-[#151020]/96 p-3.5 font-mono text-[11px] text-[#FFF4E6] shadow-2xl backdrop-blur-md"
     >
       <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-1.5">
-        <span className="font-bold text-[#FFAC60]">VICE FM AUDIO DEBUG</span>
+        <span className="font-bold text-[#FFAC60]">AUDIO DIAGNOSTICS</span>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -70,8 +70,12 @@ export const DevAudioDebugger: React.FC = () => {
           <dd className="text-[#FFF4E6]">{snap.status}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-[#d5c7df]">Track</dt>
+          <dt className="text-[#d5c7df]">Music Track</dt>
           <dd className="truncate max-w-[140px] text-[#FFAC60]">{snap.trackTitle}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-[#d5c7df]">Ambience</dt>
+          <dd className="truncate max-w-[140px] text-[#50E3D1]">{snap.activeAmbience || 'none'}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-[#d5c7df]">File Loading</dt>
@@ -94,10 +98,6 @@ export const DevAudioDebugger: React.FC = () => {
         <div className="flex justify-between">
           <dt className="text-[#d5c7df]">Active Channels</dt>
           <dd>{snap.activeChannels}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-[#d5c7df]">Ambience</dt>
-          <dd className="truncate max-w-[140px] text-[#50E3D1]">{snap.activeAmbience || 'none'}</dd>
         </div>
         {snap.lastError && (
           <div className="rounded bg-[#FF72B6]/15 p-1.5 text-[10px] text-[#FF72B6]">

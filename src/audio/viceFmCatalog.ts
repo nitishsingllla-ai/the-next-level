@@ -1,22 +1,12 @@
-export interface ViceFmTrack {
-  id: 'sunset-boulevard' | 'midnight-ncity' | 'future-frequency'
+export interface SoundtrackAsset {
+  id: 'coastal-drive' | 'golden-vice' | 'after-hours'
   title: string
-  style: string
+  themeLabel: 'DAY' | 'SUNSET' | 'NIGHT'
   bpm: number
   src: string
 }
 
-export type AmbienceId =
-  | 'hero-coastline'
-  | 'about-boulevard'
-  | 'skills-workshop'
-  | 'sai-mission'
-  | 'urbanpulse-city'
-  | 'springsage-valley'
-  | 'nebula-lab'
-  | 'neuralverse-cosmos'
-  | 'education-campus'
-  | 'contact-night'
+export type AmbienceId = 'hero-coastline' | 'springsage-valley' | 'contact-night'
 
 export type SfxId =
   | 'hover-tick'
@@ -33,7 +23,7 @@ export type SfxId =
   | 'merged-pr'
   | 'intro-sequence'
 
-export interface ViceFmPreferences {
+export interface AudioPreferences {
   enabled: boolean
   muted: boolean
   masterVolume: number
@@ -45,50 +35,39 @@ export interface ViceFmPreferences {
   sfxVolume: number
   transitionsEnabled: boolean
   transitionsVolume: number
+  autoThemeTrack: boolean
   trackIndex: number
 }
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
 
-export const VICE_FM_STATION = {
-  name: 'VICE FM — 86.6',
-  tagline: 'The Sound of N-City.',
-} as const
-
-export const VICE_FM_TRACKS: ViceFmTrack[] = [
+export const CINEMATIC_SOUNDTRACKS: SoundtrackAsset[] = [
   {
-    id: 'sunset-boulevard',
-    title: 'SUNSET BOULEVARD',
-    style: 'Tropical Synthwave',
-    bpm: 90,
-    src: `${BASE}/audio/music/sunset-boulevard.m4a`,
+    id: 'coastal-drive',
+    title: 'Coastal Drive',
+    themeLabel: 'DAY',
+    bpm: 88,
+    src: `${BASE}/audio/music/coastal-drive.m4a`,
   },
   {
-    id: 'midnight-ncity',
-    title: 'MIDNIGHT IN N-CITY',
-    style: 'Dark Synthwave',
-    bpm: 105,
-    src: `${BASE}/audio/music/midnight-ncity.m4a`,
+    id: 'golden-vice',
+    title: 'Golden Vice',
+    themeLabel: 'SUNSET',
+    bpm: 92,
+    src: `${BASE}/audio/music/golden-vice.m4a`,
   },
   {
-    id: 'future-frequency',
-    title: 'FUTURE FREQUENCY',
-    style: 'Futuristic Electronic',
-    bpm: 96,
-    src: `${BASE}/audio/music/future-frequency.m4a`,
+    id: 'after-hours',
+    title: 'After Hours',
+    themeLabel: 'NIGHT',
+    bpm: 98,
+    src: `${BASE}/audio/music/after-hours.m4a`,
   },
 ]
 
 export const AMBIENCE_PATHS: Record<AmbienceId, string> = {
   'hero-coastline': `${BASE}/audio/ambience/hero-coastline.m4a`,
-  'about-boulevard': `${BASE}/audio/ambience/about-boulevard.m4a`,
-  'skills-workshop': `${BASE}/audio/ambience/skills-workshop.m4a`,
-  'sai-mission': `${BASE}/audio/ambience/sai-mission.m4a`,
-  'urbanpulse-city': `${BASE}/audio/ambience/urbanpulse-city.m4a`,
   'springsage-valley': `${BASE}/audio/ambience/springsage-valley.m4a`,
-  'nebula-lab': `${BASE}/audio/ambience/nebula-lab.m4a`,
-  'neuralverse-cosmos': `${BASE}/audio/ambience/neuralverse-cosmos.m4a`,
-  'education-campus': `${BASE}/audio/ambience/education-campus.m4a`,
   'contact-night': `${BASE}/audio/ambience/contact-night.m4a`,
 }
 
@@ -108,19 +87,20 @@ export const SFX_PATHS: Record<SfxId, string> = {
   'intro-sequence': `${BASE}/audio/sfx/intro-sequence.m4a`,
 }
 
-export const DEFAULT_AUDIO_PREFS: ViceFmPreferences = {
+export const DEFAULT_AUDIO_PREFS: AudioPreferences = {
   enabled: true,
   muted: false,
   masterVolume: 0.4,
   musicEnabled: true,
-  musicVolume: 0.3,
+  musicVolume: 0.45,
   ambienceEnabled: true,
-  ambienceVolume: 0.2,
+  ambienceVolume: 0.1,
   sfxEnabled: true,
   sfxVolume: 0.15,
   transitionsEnabled: true,
-  transitionsVolume: 0.25,
-  trackIndex: 0,
+  transitionsVolume: 0.22,
+  autoThemeTrack: true,
+  trackIndex: 1, // Golden Vice signature default until synced to active clock theme
 }
 
-export const AUDIO_PREFS_STORAGE_KEY = 'tnl_vice_fm_prefs'
+export const AUDIO_PREFS_STORAGE_KEY = 'tnl_audio_prefs_v2'

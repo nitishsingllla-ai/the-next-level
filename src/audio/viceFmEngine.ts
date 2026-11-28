@@ -3,22 +3,21 @@ import {
   AMBIENCE_PATHS,
   AUDIO_PREFS_STORAGE_KEY,
   type AmbienceId,
+  type AudioPreferences,
+  CINEMATIC_SOUNDTRACKS,
   DEFAULT_AUDIO_PREFS,
   SFX_PATHS,
   type SfxId,
-  VICE_FM_TRACKS,
-  type ViceFmPreferences,
 } from './viceFmCatalog'
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'error'
 
-export interface ViceFmSnapshot {
+export interface AudioEngineSnapshot {
   activated: boolean
   contextState: AudioContextState | 'uninitialized'
   status: PlaybackStatus
   trackIndex: number
   trackTitle: string
-  trackStyle: string
   currentTime: number
   duration: number
   loadingStatus: 'idle' | 'loading' | 'ready' | 'error'
@@ -27,18 +26,18 @@ export interface ViceFmSnapshot {
   analyserSignal: number
   lastError: string | null
   facultySilenced: boolean
-  prefs: ViceFmPreferences
+  prefs: AudioPreferences
 }
 
 type StateListener = () => void
 
 const MAX_CONCURRENT_SFX = 8
 const SFX_COOLDOWNS_MS: Partial<Record<SfxId, number>> = {
-  'hover-tick': 80,
+  'hover-tick': 85,
   'click-confirm': 45,
   'nav-whoosh': 220,
-  'project-select': 180,
-  'world-transform': 350,
+  'project-select': 200,
+  'world-transform': 360,
   'pr-scan': 180,
   'map-nav': 160,
   'phone-open': 220,
@@ -57,23 +56,23 @@ const TRANSITION_SFX = new Set<SfxId>([
   'intro-sequence',
 ])
 
-function readPrefs(): ViceFmPreferences {
+function readPrefs(): AudioPreferences {
   if (typeof window === 'undefined') return { ...DEFAULT_AUDIO_PREFS }
   try {
     const raw = window.localStorage.getItem(AUDIO_PREFS_STORAGE_KEY)
     if (!raw) return { ...DEFAULT_AUDIO_PREFS }
-    const parsed = JSON.parse(raw) as Partial<ViceFmPreferences>
+    const parsed = JSON.parse(raw) as Partial<AudioPreferences>
     return {
       ...DEFAULT_AUDIO_PREFS,
       ...parsed,
-      trackIndex: Math.max(0, Math.min(VICE_FM_TRACKS.length - 1, parsed.trackIndex ?? 0)),
+      trackIndex: Math.max(0, Math.min(CINEMATIC_SOUNDTRACKS.length - 1, parsed.trackIndex ?? 1)),
     }
   } catch {
     return { ...DEFAULT_AUDIO_PREFS }
   }
 }
 
-class ViceFmAudioEngine {
+class CinematicAudioEngine {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
   private musicGain: GainNode | null = null
@@ -93,7 +92,7 @@ class ViceFmAudioEngine {
     source: AudioBufferSourceNode
     gain: GainNode
   } | null = null
-  private desiredAmbience: AmbienceId | null = 'hero-coastline'
+  private desiredAmbience: AmbienceId | 'none' = 'hero-coastline'
 
   private sfxCache = new Map<SfxId, AudioBuffer>()
   private sfxFetches = new Map<SfxId, Promise<AudioBuffer | null>>()
@@ -101,19 +100,18 @@ class ViceFmAudioEngine {
   private activeOneShots = new Set<AudioBufferSourceNode>()
   private introSource: AudioBufferSourceNode | null = null
 
-  private prefs: ViceFmPreferences = readPrefs()
+  private prefs: AudioPreferences = readPrefs()
   private activated = false
   private status: PlaybackStatus = 'idle'
-  private loadingStatus: ViceFmSnapshot['loadingStatus'] = 'idle'
+  private loadingStatus: AudioEngineSnapshot['loadingStatus'] = 'idle'
   private lastError: string | null = null
   private facultySilenced = false
   private wasPlayingBeforeHidden = false
   private trackRequestSeq = 0
   private progressTimer = 0
-  private manualTrackOverride = false
   private listeners = new Set<StateListener>()
   private visibilityBound = false
-  private cachedSnapshot: ViceFmSnapshot
+  private cachedSnapshot: AudioEngineSnapshot
 
   constructor() {
     this.cachedSnapshot = this.buildSnapshot()
@@ -136,7 +134,7 @@ class ViceFmAudioEngine {
           this.status = 'paused'
           this.emit()
         }
-      } else if (this.wasPlayingBeforeHidden && !this.facultySilenced && this.prefs.enabled) {
+      } else if (this.wasPlayingBeforeHidden && !this.facultySilenced && this.prefs.enabled && this.prefs.musicEnabled) {
         this.wasPlayingBeforeHidden = false
         this.resumePlayback().catch(() => {})
       }
@@ -185,7 +183,6 @@ class ViceFmAudioEngine {
       const limiter = ctx.createDynamicsCompressor()
       const analyser = ctx.createAnalyser()
 
-      // Smooth soft-knee broadcast limiter prevents clipping & sudden volume jumps
       limiter.threshold.value = -10
       limiter.knee.value = 12
       limiter.ratio.value = 8
@@ -197,7 +194,7 @@ class ViceFmAudioEngine {
       this.freqBins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
 
       track.gain.value = 1
-      master.gain.value = 0.0001 // fade in only on successful activation
+      master.gain.value = 0.0001
 
       track.connect(music)
       music.connect(master)
@@ -216,7 +213,7 @@ class ViceFmAudioEngine {
       audioEl.addEventListener('timeupdate', () => this.emitThrottledProgress())
       audioEl.addEventListener('error', () => {
         this.loadingStatus = 'error'
-        this.lastError = `Failed to load audio stream (${VICE_FM_TRACKS[this.prefs.trackIndex]?.title})`
+        this.lastError = `Failed loading soundtrack (${CINEMATIC_SOUNDTRACKS[this.prefs.trackIndex]?.title})`
         this.status = 'error'
         this.emit()
       })
@@ -264,7 +261,7 @@ class ViceFmAudioEngine {
     const targetMusic = silenced || !this.prefs.musicEnabled ? 0 : this.prefs.musicVolume
     const targetAmb = silenced || !this.prefs.ambienceEnabled ? 0 : this.prefs.ambienceVolume
     const targetSfx = silenced || !this.prefs.sfxEnabled ? 0 : this.prefs.sfxVolume
-    const targetTrans = silenced || !this.prefs.transitionsEnabled ? 0 : this.prefs.transitionsVolume
+    const targetTrans = silenced || !this.prefs.sfxEnabled ? 0 : this.prefs.transitionsVolume
 
     this.masterGain.gain.setTargetAtTime(targetMaster, now, rampSec)
     this.musicGain.gain.setTargetAtTime(targetMusic, now, rampSec)
@@ -273,10 +270,6 @@ class ViceFmAudioEngine {
     this.transitionsGain.gain.setTargetAtTime(targetTrans, now, rampSec)
   }
 
-  /**
-   * Must be invoked directly from a user interaction handler (ENABLE VICE FM button).
-   * Never marks playback as Playing unless resume() + play() actually succeed.
-   */
   async enableViceFm(): Promise<boolean> {
     this.lastError = null
     this.status = 'loading'
@@ -296,7 +289,7 @@ class ViceFmAudioEngine {
         await ctx.resume()
       }
 
-      const track = VICE_FM_TRACKS[this.prefs.trackIndex] || VICE_FM_TRACKS[0]
+      const track = CINEMATIC_SOUNDTRACKS[this.prefs.trackIndex] || CINEMATIC_SOUNDTRACKS[1]
       if (this.musicEl.getAttribute('data-track-id') !== track.id) {
         this.musicEl.src = track.src
         this.musicEl.setAttribute('data-track-id', track.id)
@@ -309,22 +302,25 @@ class ViceFmAudioEngine {
       this.trackGain.gain.setValueAtTime(1, ctx.currentTime)
       this.applyGains(0.35)
 
-      await this.musicEl.play()
+      if (this.prefs.musicEnabled) {
+        await this.musicEl.play()
+        this.status = 'playing'
+      } else {
+        this.status = 'paused'
+      }
 
-      this.status = 'playing'
       this.loadingStatus = 'ready'
       this.savePrefs()
       this.startProgressHeartbeat()
       this.emit()
 
-      // Warm core short SFX & current section ambience asynchronously AFTER music succeeds
       this.prefetchCoreAssets()
-      if (this.desiredAmbience) {
+      if (this.desiredAmbience !== 'none') {
         this.setSectionAmbience(this.desiredAmbience)
       }
       return true
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Audio playback was blocked or failed to decode'
+      const msg = err instanceof Error ? err.message : 'Audio playback blocked or failed to decode'
       this.lastError = msg
       this.status = msg.toLowerCase().includes('allowed') || msg.toLowerCase().includes('gesture') ? 'blocked' : 'error'
       this.loadingStatus = 'error'
@@ -373,10 +369,12 @@ class ViceFmAudioEngine {
         await this.ctx.resume()
       }
       this.applyGains(0.18)
-      await this.musicEl.play()
-      this.status = 'playing'
-      if (this.desiredAmbience) {
-        this.setSectionAmbience(this.desiredAmbience)
+      if (this.prefs.enabled && this.prefs.musicEnabled && !this.facultySilenced) {
+        await this.musicEl.play()
+        this.status = 'playing'
+        if (this.desiredAmbience !== 'none') {
+          this.setSectionAmbience(this.desiredAmbience)
+        }
       }
       this.emit()
     } catch (err) {
@@ -386,9 +384,11 @@ class ViceFmAudioEngine {
     }
   }
 
-  async selectTrack(index: number, isManual = true, fadeMs = 170): Promise<void> {
-    const safeIdx = ((index % VICE_FM_TRACKS.length) + VICE_FM_TRACKS.length) % VICE_FM_TRACKS.length
-    if (isManual) this.manualTrackOverride = true
+  /**
+   * Switches soundtrack with smooth fade (approx 3.6s total crossfade during theme transitions).
+   */
+  async selectTrack(index: number, fadeMs = 240): Promise<void> {
+    const safeIdx = ((index % CINEMATIC_SOUNDTRACKS.length) + CINEMATIC_SOUNDTRACKS.length) % CINEMATIC_SOUNDTRACKS.length
     this.prefs.trackIndex = safeIdx
     this.savePrefs()
 
@@ -398,8 +398,8 @@ class ViceFmAudioEngine {
     }
 
     const seq = ++this.trackRequestSeq
-    const track = VICE_FM_TRACKS[safeIdx]
-    const wasPlaying = this.status === 'playing' || !this.musicEl.paused
+    const track = CINEMATIC_SOUNDTRACKS[safeIdx]
+    const shouldPlay = this.prefs.enabled && this.prefs.musicEnabled && !this.facultySilenced
 
     this.loadingStatus = 'loading'
     this.lastError = null
@@ -410,7 +410,7 @@ class ViceFmAudioEngine {
         await this.ctx.resume()
       }
       const now = this.ctx.currentTime
-      const downTau = Math.max(0.06, fadeMs / 2400)
+      const downTau = Math.max(0.08, fadeMs / 2500)
       this.trackGain.gain.cancelScheduledValues(now)
       this.trackGain.gain.setTargetAtTime(0.001, now, downTau)
       await new Promise((r) => window.setTimeout(r, fadeMs))
@@ -420,7 +420,7 @@ class ViceFmAudioEngine {
       this.musicEl.setAttribute('data-track-id', track.id)
       this.musicEl.currentTime = 0
 
-      if (wasPlaying || !this.prefs.muted) {
+      if (shouldPlay) {
         await this.musicEl.play()
         this.status = 'playing'
       } else {
@@ -428,7 +428,7 @@ class ViceFmAudioEngine {
       }
 
       this.loadingStatus = 'ready'
-      this.trackGain.gain.setTargetAtTime(1, this.ctx.currentTime, fadeMs > 600 ? 0.85 : 0.14)
+      this.trackGain.gain.setTargetAtTime(1, this.ctx.currentTime, fadeMs > 700 ? 0.95 : 0.14)
       this.emit()
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : `Failed switching to ${track.title}`
@@ -439,30 +439,18 @@ class ViceFmAudioEngine {
     }
   }
 
-  async syncTimeThemeTrack(resolvedTheme: 'day' | 'sunset' | 'night', isAutoTransition = false): Promise<void> {
-    if (this.manualTrackOverride) return
-    const targetIdx = resolvedTheme === 'sunset' ? 0 : resolvedTheme === 'night' ? 1 : 2
+  async syncTimeThemeTrack(resolvedTheme: 'day' | 'sunset' | 'night', isTransition = false): Promise<void> {
+    if (!this.prefs.autoThemeTrack) return
+    const targetIdx = resolvedTheme === 'day' ? 0 : resolvedTheme === 'sunset' ? 1 : 2
     if (this.prefs.trackIndex === targetIdx) return
-    // Always store synced track index; crossfade only if audio is actively unlocked and enabled
-    if (!this.activated || !this.prefs.musicEnabled || this.prefs.muted || this.facultySilenced) {
+    if (!this.activated || !this.prefs.enabled || !this.prefs.musicEnabled || this.prefs.muted || this.facultySilenced) {
       this.prefs.trackIndex = targetIdx
       this.savePrefs()
       this.emit()
       return
     }
-    await this.selectTrack(targetIdx, false, isAutoTransition ? 1600 : 250)
-  }
-
-  clearManualTrackOverride() {
-    this.manualTrackOverride = false
-  }
-
-  async nextTrack(): Promise<void> {
-    await this.selectTrack(this.prefs.trackIndex + 1)
-  }
-
-  async prevTrack(): Promise<void> {
-    await this.selectTrack(this.prefs.trackIndex - 1)
+    // 3.6s total crossfade (~1.8s out + ~1.8s ramp in)
+    await this.selectTrack(targetIdx, isTransition ? 1800 : 300)
   }
 
   setMuted(muted: boolean) {
@@ -472,23 +460,29 @@ class ViceFmAudioEngine {
     this.emit()
   }
 
-  updatePrefs(partial: Partial<ViceFmPreferences>) {
+  updatePrefs(partial: Partial<AudioPreferences>) {
     this.prefs = { ...this.prefs, ...partial }
     this.savePrefs()
-    this.applyGains(0.05)
+    this.applyGains(0.06)
+
+    if (partial.enabled === false || partial.musicEnabled === false) {
+      if (this.musicEl && !this.musicEl.paused) {
+        this.musicEl.pause()
+        this.status = 'paused'
+      }
+      if (partial.enabled === false) {
+        this.stopAmbienceImmediate()
+      }
+    } else if ((partial.enabled === true || partial.musicEnabled === true) && this.activated && !this.facultySilenced) {
+      this.resumePlayback().catch(() => {})
+    }
 
     if (partial.ambienceEnabled === false) {
       this.stopAmbienceImmediate()
-    } else if (partial.ambienceEnabled === true && this.activated && this.desiredAmbience) {
+    } else if (partial.ambienceEnabled === true && this.activated && this.desiredAmbience !== 'none') {
       this.setSectionAmbience(this.desiredAmbience)
     }
-    this.emit()
-  }
 
-  resetPrefs() {
-    this.prefs = { ...DEFAULT_AUDIO_PREFS }
-    this.savePrefs()
-    this.applyGains(0.08)
     this.emit()
   }
 
@@ -505,7 +499,7 @@ class ViceFmAudioEngine {
     this.emit()
   }
 
-  // ---- Environmental Section Ambience (Smooth 2-3s Crossfade, Music Keeps Playing) ----
+  // ---- Selective Environmental Ambience (Homepage, SpringSage, Night) ----
   private async loadAmbienceBuffer(id: AmbienceId): Promise<AudioBuffer | null> {
     const existing = this.ambienceCache.get(id)
     if (existing) return existing
@@ -535,17 +529,29 @@ class ViceFmAudioEngine {
     return task
   }
 
-  async setSectionAmbience(id: AmbienceId) {
+  async setSectionAmbience(id: AmbienceId | 'none') {
     this.desiredAmbience = id
-    if (
-      !this.activated ||
-      !this.ctx ||
-      !this.ambienceGain ||
-      !this.prefs.enabled ||
-      !this.prefs.ambienceEnabled ||
-      this.facultySilenced ||
-      this.status === 'paused'
-    ) {
+    if (!this.activated || !this.ctx || !this.ambienceGain || !this.prefs.enabled || this.facultySilenced) {
+      return
+    }
+
+    const now = this.ctx.currentTime
+    const fadeSec = 2.4
+
+    if (id === 'none' || !this.prefs.ambienceEnabled || this.status === 'paused') {
+      if (this.activeAmbienceSlot) {
+        const prev = this.activeAmbienceSlot
+        this.activeAmbienceSlot = null
+        try {
+          prev.gain.gain.cancelScheduledValues(now)
+          prev.gain.gain.setValueAtTime(prev.gain.gain.value, now)
+          prev.gain.gain.linearRampToValueAtTime(0.0001, now + 1.8)
+          prev.source.stop(now + 1.85)
+        } catch {
+          // Ignore
+        }
+        this.emit()
+      }
       return
     }
 
@@ -556,10 +562,6 @@ class ViceFmAudioEngine {
       return
     }
 
-    const now = this.ctx.currentTime
-    const fadeSec = 2.4
-
-    // Crossfade previous section ambience cleanly out over 2.4s
     const prev = this.activeAmbienceSlot
     if (prev) {
       try {
@@ -568,7 +570,7 @@ class ViceFmAudioEngine {
         prev.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec)
         prev.source.stop(now + fadeSec + 0.08)
       } catch {
-        // Ignore stopped source errors
+        // Ignore
       }
     }
 
@@ -600,7 +602,6 @@ class ViceFmAudioEngine {
     }
   }
 
-  // ---- Reusable Buffered SFX + Cooldowns & Polyphony Cap ----
   private async loadSfxBuffer(id: SfxId): Promise<AudioBuffer | null> {
     const existing = this.sfxCache.get(id)
     if (existing) return existing
@@ -637,14 +638,12 @@ class ViceFmAudioEngine {
       this.ctx.state !== 'running' ||
       !this.prefs.enabled ||
       this.prefs.muted ||
+      !this.prefs.sfxEnabled ||
       this.facultySilenced
     ) {
       return
     }
     const isTransition = TRANSITION_SFX.has(id)
-    if (isTransition && !this.prefs.transitionsEnabled) return
-    if (!isTransition && !this.prefs.sfxEnabled) return
-
     const nowMs = performance.now()
     const cooldown = SFX_COOLDOWNS_MS[id] ?? 60
     const prevMs = this.sfxCooldowns.get(id) ?? 0
@@ -660,7 +659,7 @@ class ViceFmAudioEngine {
     const src = this.ctx.createBufferSource()
     src.buffer = buffer
     const gain = this.ctx.createGain()
-    gain.gain.value = Math.max(0.05, Math.min(1.2, volumeScale))
+    gain.gain.value = Math.max(0.05, Math.min(1.1, volumeScale))
 
     src.connect(gain)
     gain.connect(isTransition ? this.transitionsGain : this.sfxGain)
@@ -679,7 +678,14 @@ class ViceFmAudioEngine {
   }
 
   async playIntroSequence(): Promise<void> {
-    if (!this.activated || !this.ctx || !this.prefs.enabled || this.prefs.muted || this.facultySilenced) {
+    if (
+      !this.activated ||
+      !this.ctx ||
+      !this.prefs.enabled ||
+      this.prefs.muted ||
+      !this.prefs.sfxEnabled ||
+      this.facultySilenced
+    ) {
       return
     }
     this.stopIntroSequence()
@@ -690,18 +696,17 @@ class ViceFmAudioEngine {
       await this.ctx.resume().catch(() => {})
     }
 
-    // Gently duck background radio during the 5.5s trailer sequence, then crossfade back up!
     if (this.trackGain && this.ctx) {
       const t = this.ctx.currentTime
       this.trackGain.gain.cancelScheduledValues(t)
-      this.trackGain.gain.setTargetAtTime(0.18, t, 0.12)
+      this.trackGain.gain.setTargetAtTime(0.22, t, 0.14)
       this.trackGain.gain.setTargetAtTime(1.0, t + 4.3, 0.55)
     }
 
     const src = this.ctx.createBufferSource()
     src.buffer = buffer
     const g = this.ctx.createGain()
-    g.gain.value = 1.05
+    g.gain.value = 1.0
     src.connect(g)
     g.connect(this.transitionsGain)
     src.onended = () => {
@@ -725,20 +730,17 @@ class ViceFmAudioEngine {
     }
   }
 
-  /**
-   * Diagnostic / interactive confirmation test tone (safe post-user-gesture check)
-   */
   async playDiagnosticTestTone(): Promise<boolean> {
     const ok = await this.enableViceFm().catch(() => false)
     if (this.ctx && this.sfxGain) {
       const t = this.ctx.currentTime
       const osc = this.ctx.createOscillator()
       const gain = this.ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(523.25, t)
-      osc.frequency.exponentialRampToValueAtTime(783.99, t + 0.14)
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(392.0, t)
+      osc.frequency.exponentialRampToValueAtTime(587.33, t + 0.14)
       gain.gain.setValueAtTime(0.001, t)
-      gain.gain.exponentialRampToValueAtTime(0.8, t + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.45, t + 0.02)
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
       osc.connect(gain)
       gain.connect(this.masterGain || this.ctx.destination)
@@ -749,39 +751,15 @@ class ViceFmAudioEngine {
     return ok
   }
 
-  /**
-   * Samples real Web Audio AnalyserNode FFT bins into a pre-allocated buffer (zero GC per frame).
-   * Returns overall normalized amplitude (0 when silent/paused/muted).
-   */
-  readAnalyserBars(outBars: Float32Array): number {
+  getAnalyserLevel(): number {
     if (
-      !this.activated ||
       !this.analyser ||
       !this.freqBins ||
       this.status !== 'playing' ||
       this.prefs.muted ||
-      this.facultySilenced ||
       !this.ctx ||
       this.ctx.state !== 'running'
     ) {
-      outBars.fill(0)
-      return 0
-    }
-    this.analyser.getByteFrequencyData(this.freqBins)
-    const count = outBars.length
-    const usable = Math.min(this.freqBins.length, 28)
-    let sum = 0
-    for (let i = 0; i < count; i++) {
-      const idx = Math.floor((i / count) * usable)
-      const norm = this.freqBins[idx] / 255
-      outBars[i] = norm
-      sum += norm
-    }
-    return sum / count
-  }
-
-  getAnalyserLevel(): number {
-    if (!this.analyser || !this.freqBins || this.status !== 'playing' || this.prefs.muted || !this.ctx || this.ctx.state !== 'running') {
       return 0
     }
     this.analyser.getByteFrequencyData(this.freqBins)
@@ -792,8 +770,8 @@ class ViceFmAudioEngine {
     return Number((sum / (this.freqBins.length * 255)).toFixed(4))
   }
 
-  private buildSnapshot(): ViceFmSnapshot {
-    const track = VICE_FM_TRACKS[this.prefs.trackIndex] || VICE_FM_TRACKS[0]
+  private buildSnapshot(): AudioEngineSnapshot {
+    const track = CINEMATIC_SOUNDTRACKS[this.prefs.trackIndex] || CINEMATIC_SOUNDTRACKS[1]
     let channels = 0
     if (this.status === 'playing' && !this.prefs.muted && !this.facultySilenced) channels += 1
     if (this.activeAmbienceSlot) channels += 1
@@ -806,7 +784,6 @@ class ViceFmAudioEngine {
       status: this.status,
       trackIndex: this.prefs.trackIndex,
       trackTitle: track.title,
-      trackStyle: track.style,
       currentTime: this.musicEl?.currentTime || 0,
       duration: Number.isFinite(this.musicEl?.duration) ? this.musicEl!.duration : 0,
       loadingStatus: this.loadingStatus,
@@ -819,14 +796,14 @@ class ViceFmAudioEngine {
     }
   }
 
-  getSnapshot = (): ViceFmSnapshot => {
+  getSnapshot = (): AudioEngineSnapshot => {
     return this.cachedSnapshot
   }
 }
 
-export const viceFmEngine = new ViceFmAudioEngine()
+export const viceFmEngine = new CinematicAudioEngine()
 
-export function useViceFmSnapshot(): ViceFmSnapshot {
+export function useViceFmSnapshot(): AudioEngineSnapshot {
   return useSyncExternalStore(
     (cb) => viceFmEngine.subscribe(cb),
     viceFmEngine.getSnapshot,

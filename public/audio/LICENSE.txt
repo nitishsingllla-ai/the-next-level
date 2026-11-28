@@ -1,5 +1,12 @@
-VICE FM — 86.6 ("The Sound of N-City") Original Audio Assets
+THE NEXT LEVEL — Cinematic Audio Library License & Attribution
+=============================================================
 License: Original Procedural Compositions (MIT / Portfolio Asset License)
-Author: Custom procedural multi-track Web/CoreAudio synthesis generated specifically for Nitish Singla — THE NEXT LEVEL portfolio.
+Source: Mathematically synthesized original 44.1 kHz stereo compositions rendered via Python DSP (multi-voice analog saw/Juno chorus, 4-pole ladder filter, Karplus-Strong clean electric guitar, Schroeder stereo plate reverb, and soft analog limiting) and encoded with macOS CoreAudio (afconvert AAC .m4a / PCM .wav).
 
-All tracks in /public/audio/music/, ambience loops in /public/audio/ambience/, and sound effects in /public/audio/sfx/ are 100% original compositions synthesized mathematically in Python and encoded via macOS CoreAudio (afconvert AAC .m4a / PCM .wav). Zero copyrighted third-party samples or external game audio files are used.
+Soundtracks (/public/audio/music/):
+- coastal-drive.m4a (Day Mode · 88 BPM) — Original Miami-inspired tropical electronic composition.
+- golden-vice.m4a   (Sunset Mode · 92 BPM) — Original 1980s retro cinematic synthwave composition.
+- after-hours.m4a   (Night Mode · 98 BPM) — Original dark midnight coastal synthwave composition.
+
+Note on Custom External Soundtracks:
+The engine in src/audio/viceFmCatalog.ts supports replacing any local track path under /public/audio/music/ if the portfolio owner supplies licensed commercial audio assets. Zero copyrighted melodies or extracted commercial game audio files are included.

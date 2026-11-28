@@ -15,7 +15,6 @@ import { PortfolioAssistant } from './components/PortfolioAssistant'
 import { CameraTransitionOverlay } from './components/CameraTransitionOverlay'
 import { DevPerfMonitor } from './components/DevPerfMonitor'
 import { ViceLensOverlay } from './components/ViceLensOverlay'
-import { ViceFmPlayer } from './components/ViceFmPlayer'
 import { DevAudioDebugger } from './components/DevAudioDebugger'
 import { LiveCityClock } from './components/LiveCityClock'
 import { DevTimeDebugger } from './components/DevTimeDebugger'
@@ -93,7 +92,6 @@ const AppShell: React.FC = () => {
 
       <CameraTransitionOverlay />
       <ViceLensOverlay />
-      <ViceFmPlayer />
       <LiveCityClock />
       <DevPerfMonitor />
       <DevAudioDebugger />

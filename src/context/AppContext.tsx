@@ -248,6 +248,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const isAutoTransition = mountedThemeRef.current && theme === 'auto'
+    const anyThemeChange = mountedThemeRef.current
     mountedThemeRef.current = true
 
     if (isAutoTransition && lastAutoNotifiedRef.current !== resolvedTheme) {
@@ -265,7 +266,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lastAutoNotifiedRef.current = resolvedTheme
     }
 
-    viceFmEngine.syncTimeThemeTrack(resolvedTheme, isAutoTransition).catch(() => {})
+    viceFmEngine.syncTimeThemeTrack(resolvedTheme, anyThemeChange).catch(() => {})
   }, [theme, resolvedTheme])
 
   useEffect(() => {
@@ -295,17 +296,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (mode !== 'story') return
     const syncAmbience = () => {
       const loc = locationStore.activeLocation
-      let amb: AmbienceId = resolvedTheme === 'night' ? 'contact-night' : 'hero-coastline'
-      if (loc === 'about') amb = 'about-boulevard'
-      else if (loc === 'skills') amb = 'skills-workshop'
-      else if (loc === 'contributions') amb = 'sai-mission'
-      else if (loc === 'education') amb = 'education-campus'
-      else if (loc === 'contact') amb = 'contact-night'
-      else if (loc === 'projects') {
-        if (activeProjectId === 'springsage') amb = 'springsage-valley'
-        else if (activeProjectId === 'nebula') amb = 'nebula-lab'
-        else if (activeProjectId === 'neuralverse') amb = 'neuralverse-cosmos'
-        else amb = 'urbanpulse-city'
+      let amb: AmbienceId | 'none' = 'none'
+      if (loc === 'home') {
+        amb = resolvedTheme === 'night' ? 'contact-night' : 'hero-coastline'
+      } else if (loc === 'projects' && activeProjectId === 'springsage') {
+        amb = 'springsage-valley'
+      } else if (loc === 'contact') {
+        amb = 'contact-night'
       }
       viceFmEngine.setSectionAmbience(amb)
     }
@@ -450,9 +447,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setTheme = useCallback((t: ThemeMode) => {
     setThemeState(t)
-    if (t === 'auto') {
-      viceFmEngine.clearManualTrackOverride()
-    }
     viceFmEngine.playSfx('theme-shift').catch(() => {})
   }, [])
   const dismissThemeNotification = useCallback(() => {
