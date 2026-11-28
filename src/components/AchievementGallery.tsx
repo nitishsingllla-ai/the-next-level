@@ -55,7 +55,7 @@ export const AchievementGallery: React.FC = () => {
     <section
       id="section-education"
       aria-labelledby="heading-education"
-      className="scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">

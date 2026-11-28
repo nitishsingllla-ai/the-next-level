@@ -36,7 +36,7 @@ export const SkillGarage: React.FC = () => {
     <section
       id="section-skills"
       aria-labelledby="heading-skills"
-      className="scroll-mt-20 border-b border-white/10 bg-[#171226] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#171226] py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Header */}

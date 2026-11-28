@@ -73,7 +73,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: var(--surface-primary);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -83,6 +82,16 @@ body {
   overflow-x: hidden;
   background-color: var(--surface-primary);
   color: var(--text-primary);
+}
+
+/* Skip layout/paint for off-screen sections to keep scrolling 60-120 FPS smooth */
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 780px;
+}
+
+.hero-title-shadow {
+  text-shadow: 0 10px 30px rgba(10, 6, 18, 0.72);
 }
 
 .font-display {

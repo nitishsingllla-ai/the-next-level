@@ -35,7 +35,7 @@ export const ContactSection: React.FC = () => {
     <section
       id="section-contact"
       aria-labelledby="heading-contact"
-      className="scroll-mt-20 bg-gradient-to-b from-[#171226] to-[#110c1c] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 bg-gradient-to-b from-[#171226] to-[#110c1c] py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">

@@ -140,6 +140,21 @@ export const HeroEnvironment: React.FC = () => {
     }
   }, [introActive, reduceMotion, skipIntro])
 
+  // Idle-decode secondary artwork so scrolling into N-City map & projects has zero JPEG decode stutter
+  useEffect(() => {
+    const decodeIdle = () => {
+      const urls = ['/assets/art/ncity-map-1600.jpg', '/assets/screenshots/urbanpulse.jpg']
+      urls.forEach((src) => {
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = src
+        img.decode?.().catch(() => {})
+      })
+    }
+    const id = window.setTimeout(decodeIdle, 1800)
+    return () => window.clearTimeout(id)
+  }, [])
+
   const handleSkipIntro = () => {
     if (tlRef.current) {
       tlRef.current.progress(1)
@@ -192,9 +207,9 @@ export const HeroEnvironment: React.FC = () => {
           {/* Dominant Oversized Masked Typography: NITISH (Warm Ivory) + SINGLA (Pink -> Orange) */}
           <h1
             aria-label="Nitish Singla"
-            className="mt-3 font-display text-6xl leading-[0.86] tracking-wide sm:text-8xl lg:text-[8.6rem]"
+            className="hero-title-shadow mt-3 font-display text-6xl leading-[0.86] tracking-wide sm:text-8xl lg:text-[8.6rem]"
           >
-            <span className="inline-flex overflow-hidden py-1 text-[#FFF4E6] drop-shadow-[0_14px_38px_rgba(0,0,0,0.68)]">
+            <span className="inline-flex overflow-hidden py-1 text-[#FFF4E6]">
               {FIRST_NAME_GROUPS.map((grp, i) => (
                 <span
                   key={grp}
@@ -205,7 +220,7 @@ export const HeroEnvironment: React.FC = () => {
                 </span>
               ))}
             </span>{' '}
-            <span className="inline-flex overflow-hidden py-1 drop-shadow-[0_14px_38px_rgba(0,0,0,0.58)]">
+            <span className="inline-flex overflow-hidden py-1">
               {LAST_NAME_GROUPS.map((grp, i) => (
                 <span
                   key={grp}

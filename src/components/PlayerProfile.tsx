@@ -10,7 +10,7 @@ export const PlayerProfile: React.FC = () => {
     <section
       id="section-about"
       aria-labelledby="heading-about"
-      className="scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Asymmetric Editorial Top Row */}

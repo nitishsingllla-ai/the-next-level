@@ -1,19 +1,24 @@
+import gsap from 'gsap'
+
 /**
  * Centralized GSAP Motion Engine for THE NEXT LEVEL 2.0.
- * - Single source of truth for timing tokens, easing curves, and interruptible timelines.
- * - Uses GPU-composited properties only (x, y, scale, opacity, clipPath).
+ * - Supports 60Hz, 90Hz, and 120Hz displays natively (no artificial frame-rate cap).
+ * - Uses GPU-composited properties only (x, y, scale, opacity, force3D).
  * - Never stores frame-level coordinates in React state.
  */
+gsap.defaults({ force3D: true })
+gsap.ticker.lagSmoothing(0)
+
 export interface InterruptibleTimeline {
   kill: () => void
 }
 
 export const MOTION_TIMING = {
-  micro: 0.16, // 160ms button/hover micro-interactions
-  ui: 0.28, // 280ms UI panels & modals
-  reveal: 0.48, // 480ms section/editorial reveals
-  world: 0.78, // 780ms project world & camera transitions
-  cinematicMax: 1.25, // 1250ms optional intro/camera sweep
+  micro: 0.16,
+  ui: 0.26,
+  reveal: 0.44,
+  world: 0.72,
+  cinematicMax: 1.15,
 } as const
 
 export const MOTION_EASE = {
@@ -77,8 +82,8 @@ export function attachCssParallax(
       active = false
       return
     }
-    currentX += (targetX - currentX) * 0.08
-    currentY += (targetY - currentY) * 0.08
+    currentX += (targetX - currentX) * 0.12
+    currentY += (targetY - currentY) * 0.12
     el.style.setProperty('--px', currentX.toFixed(4))
     el.style.setProperty('--py', currentY.toFixed(4))
 

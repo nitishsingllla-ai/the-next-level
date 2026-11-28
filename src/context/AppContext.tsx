@@ -182,11 +182,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [privacy])
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('tnl_visited', JSON.stringify(visitedLocations))
-    } catch {
-      // ignore
-    }
+    const id = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('tnl_visited', JSON.stringify(visitedLocations))
+      } catch {
+        // ignore
+      }
+    }, 350)
+    return () => window.clearTimeout(id)
   }, [visitedLocations])
 
   useEffect(() => {
