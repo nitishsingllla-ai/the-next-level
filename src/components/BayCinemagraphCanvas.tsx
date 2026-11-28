@@ -29,6 +29,7 @@ export const BayCinemagraphCanvas: React.FC<BayCinemagraphCanvasProps> = memo(
       if (!canvas) return
       const ctx = canvas.getContext('2d', { alpha: true })
       if (!ctx) return
+      ctx.clearRect(0, 0, W, H)
 
       let cancelled = false
       let rafId = 0

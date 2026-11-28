@@ -50,33 +50,39 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
     const nightLayerRef = useRef<HTMLDivElement | null>(null)
     const [offscreenPaused, setOffscreenPaused] = useState(false)
 
-    // Two-slot crossfade state so only active + outgoing theme render (3.8s smooth transition)
-    const [activeTheme, setActiveTheme] = useState<ResolvedTheme>(resolvedTheme)
+    // Two-slot crossfade state so only active + outgoing theme render (3.5s smooth transition)
+    const prevThemeRef = useRef<ResolvedTheme>(resolvedTheme)
     const [outgoingTheme, setOutgoingTheme] = useState<ResolvedTheme | null>(null)
-    const [incomingOpacity, setIncomingOpacity] = useState<number>(1)
+    const [outgoingOpacity, setOutgoingOpacity] = useState<number>(1)
 
     useEffect(() => {
-      if (resolvedTheme === activeTheme) return
+      const prev = prevThemeRef.current
+      if (resolvedTheme === prev) return
+      prevThemeRef.current = resolvedTheme
+
       if (reduceMotion) {
         setOutgoingTheme(null)
-        setActiveTheme(resolvedTheme)
-        setIncomingOpacity(1)
         return
       }
-      setOutgoingTheme(activeTheme)
-      setActiveTheme(resolvedTheme)
-      setIncomingOpacity(0)
+
+      setOutgoingTheme(prev)
+      setOutgoingOpacity(1)
+      let timer = 0
       const raf = window.requestAnimationFrame(() => {
-        setIncomingOpacity(1)
+        window.requestAnimationFrame(() => {
+          setOutgoingOpacity(0)
+        })
       })
-      const timer = window.setTimeout(() => {
+      timer = window.setTimeout(() => {
         setOutgoingTheme(null)
-      }, 3950)
+      }, 3650)
       return () => {
         window.cancelAnimationFrame(raf)
         window.clearTimeout(timer)
       }
-    }, [resolvedTheme, activeTheme, reduceMotion])
+    }, [resolvedTheme, reduceMotion])
+
+    const activeTheme = resolvedTheme
 
     const motionPaused = reduceMotion || pauseBackground || resolvedQuality === 'lite'
     const isFinePointer =
@@ -180,20 +186,6 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
                 : 'translate3d(calc(var(--px) * -10px), calc(var(--py) * -4px), 0) scale(1.03)',
             }}
           >
-            {/* Outgoing Theme Plate during automatic/manual 3.8s transition */}
-            {outgoingArt && (
-              <img
-                src={outgoingArt.src}
-                srcSet={outgoingArt.srcSet}
-                sizes="100vw"
-                alt=""
-                width={1600}
-                height={900}
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-center"
-              />
-            )}
-
             {/* Active Theme Artwork */}
             <img
               src={activeArt.src}
@@ -204,19 +196,33 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
               height={900}
               fetchPriority="high"
               decoding="async"
-              className="h-full w-full object-cover object-center transition-opacity ease-in-out"
-              style={{
-                opacity: incomingOpacity,
-                transitionDuration: reduceMotion ? '0ms' : '3800ms',
-              }}
+              className="h-full w-full object-cover object-center"
             />
 
             {/* Real painted bay-water optical ripple layer synced to active theme artwork */}
             <BayCinemagraphCanvas
-              src={activeArt.src}
+              src={activeArt.src.replace('-1600.', '-800.')}
               active={!motionPaused}
               paused={offscreenPaused || motionPaused}
             />
+
+            {/* Outgoing Theme Plate dissolves smoothly over 3.5s on top during transitions */}
+            {outgoingArt && (
+              <img
+                src={outgoingArt.src}
+                srcSet={outgoingArt.srcSet}
+                sizes="100vw"
+                alt=""
+                width={1600}
+                height={900}
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity ease-in-out"
+                style={{
+                  opacity: outgoingOpacity,
+                  transitionDuration: reduceMotion ? '0ms' : '3500ms',
+                }}
+              />
+            )}
 
             {/* Dynamic Pixel-Aligned Alternate Reality revealed inside Vice Lens */}
             {lensEnabled && (
