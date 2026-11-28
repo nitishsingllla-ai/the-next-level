@@ -27,19 +27,22 @@
   --border-subtle: rgba(255, 244, 230, 0.14);
 }
 
+[data-theme="day"],
 [data-theme="sunrise"] {
-  --sky-top: #261b47;
-  --sky-mid: #8e4c73;
-  --sky-horizon: #ffac60;
-  --sky-glow: #ffe0a3;
-  --sun-core: #fff6cf;
-  --sun-rim: #ffac60;
-  --surface-primary: #191326;
-  --surface-elevated: #291f3d;
-  --surface-card: rgba(41, 31, 61, 0.86);
-  --accent-primary: #FFAC60;
-  --accent-secondary: #50E3D1;
-  --accent-warm: #FF72B6;
+  --sky-top: #0f4c81;
+  --sky-mid: #1a8fe3;
+  --sky-horizon: #50e3d1;
+  --sky-glow: #fff2c6;
+  --sun-core: #fffbe6;
+  --sun-rim: #50e3d1;
+  --surface-primary: #101829;
+  --surface-elevated: #1c2842;
+  --surface-card: rgba(20, 30, 52, 0.88);
+  --text-primary: #FFF4E6;
+  --text-muted: #d9ecff;
+  --accent-primary: #50E3D1;
+  --accent-secondary: #FFF4E6;
+  --accent-warm: #FFAC60;
 }
 
 [data-theme="sunset"] {
@@ -52,24 +55,29 @@
   --surface-primary: #151020;
   --surface-elevated: #252044;
   --surface-card: rgba(37, 32, 68, 0.84);
+  --text-primary: #FFF4E6;
+  --text-muted: #d5c7df;
   --accent-primary: #FF72B6;
   --accent-secondary: #50E3D1;
   --accent-warm: #FFAC60;
 }
 
+[data-theme="night"],
 [data-theme="midnight"] {
   --sky-top: #090613;
   --sky-mid: #161130;
   --sky-horizon: #351d5e;
   --sky-glow: #50e3d1;
   --sun-core: #e9f5ff;
-  --sun-rim: #50e3d1;
+  --sun-rim: #c79dff;
   --surface-primary: #0f0b1a;
   --surface-elevated: #1c1736;
   --surface-card: rgba(24, 19, 46, 0.88);
-  --accent-primary: #50E3D1;
-  --accent-secondary: #FF72B6;
-  --accent-warm: #9254DE;
+  --text-primary: #FFF4E6;
+  --text-muted: #d5c7df;
+  --accent-primary: #C79DFF;
+  --accent-secondary: #50E3D1;
+  --accent-warm: #FF72B6;
 }
 
 html {

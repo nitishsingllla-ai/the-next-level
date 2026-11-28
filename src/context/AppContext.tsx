@@ -14,10 +14,13 @@ import {
   type CityLocation,
   type GraphicsQuality,
   type PersonalProject,
+  type ResolvedTheme,
   type ThemeMode,
+  type ThemePreference,
 } from '../data/portfolioData'
 import { type AmbienceId } from '../audio/viceFmCatalog'
 import { viceFmEngine } from '../audio/viceFmEngine'
+import { nCityTimeEngine } from '../time/timeEngine'
 import { type CursorMode, viceLensStore } from '../motion/viceLensStore'
 
 export interface PrivacySettings {
@@ -56,6 +59,7 @@ interface AppActionsValue {
   setGraphicsQuality: (q: GraphicsQuality) => void
   setReduceMotion: (val: boolean) => void
   setPauseBackground: (val: boolean) => void
+  dismissThemeNotification: () => void
   setCursorMode: (mode: CursorMode) => void
   setCursorContextEffects: (val: boolean) => void
   setCursorGpsTrail: (val: boolean) => void
@@ -82,7 +86,9 @@ interface AppActionsValue {
 
 interface AppStateValue {
   mode: AppViewMode
-  theme: ThemeMode
+  theme: ThemePreference
+  resolvedTheme: ResolvedTheme
+  themeNotification: string | null
   graphicsQuality: GraphicsQuality
   resolvedQuality: 'ultra' | 'balanced' | 'lite'
   reduceMotion: boolean
@@ -132,11 +138,26 @@ if (typeof window !== 'undefined') {
   locationStore.visitedLocations = readStored<CityLocation['id'][]>('tnl_visited', [])
 }
 
+function readInitialThemePref(): ThemePreference {
+  if (typeof window === 'undefined') return 'auto'
+  const pref = readStored<string | null>('tnl_theme_pref', null)
+  if (pref === 'auto' || pref === 'day' || pref === 'sunset' || pref === 'night') return pref
+  const legacy = readStored<string | null>('tnl_theme', null)
+  if (legacy === 'sunrise' || legacy === 'day') return 'day'
+  if (legacy === 'midnight' || legacy === 'night') return 'night'
+  if (legacy === 'sunset') return 'sunset'
+  return 'auto'
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<AppViewMode>(() => readInitialMode())
-  const [theme, setThemeState] = useState<ThemeMode>(() =>
-    readStored<ThemeMode>('tnl_theme', 'sunset'),
+  const [theme, setThemeState] = useState<ThemePreference>(() => readInitialThemePref())
+  const [autoClockTheme, setAutoClockTheme] = useState<ResolvedTheme>(
+    () => nCityTimeEngine.getSnapshot().resolvedTheme,
   )
+  const [themeNotification, setThemeNotification] = useState<string | null>(null)
+  const themeToastTimerRef = useRef<number | null>(null)
+  const lastAutoNotifiedRef = useRef<ResolvedTheme | null>(null)
   const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>(() =>
     readStored<GraphicsQuality>('tnl_graphics', 'auto'),
   )
@@ -203,14 +224,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  const resolvedTheme: ResolvedTheme = theme === 'auto' ? autoClockTheme : theme
+
+  // Subscribe to Dynamic Time Engine ONLY for theme-period changes (zero per-minute App re-renders)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
+    nCityTimeEngine.ensureRunning()
+    const onTimeUpdate = () => {
+      const nextResolved = nCityTimeEngine.getSnapshot().resolvedTheme
+      setAutoClockTheme((prev) => (prev === nextResolved ? prev : nextResolved))
+    }
+    onTimeUpdate()
+    return nCityTimeEngine.subscribe(onTimeUpdate)
+  }, [])
+
+  // Apply active theme attribute cleanly & run smooth automatic transition notification + Vice FM time sync
+  const mountedThemeRef = useRef(false)
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme)
     try {
-      window.localStorage.setItem('tnl_theme', JSON.stringify(theme))
+      window.localStorage.setItem('tnl_theme_pref', JSON.stringify(theme))
     } catch {
       // ignore
     }
-  }, [theme])
+
+    const isAutoTransition = mountedThemeRef.current && theme === 'auto'
+    mountedThemeRef.current = true
+
+    if (isAutoTransition && lastAutoNotifiedRef.current !== resolvedTheme) {
+      lastAutoNotifiedRef.current = resolvedTheme
+      const label =
+        resolvedTheme === 'day' ? 'DAY MODE' : resolvedTheme === 'sunset' ? 'SUNSET MODE' : 'NIGHT MODE'
+      setThemeNotification(`N-CITY HAS ENTERED ${label}.`)
+      if (themeToastTimerRef.current) window.clearTimeout(themeToastTimerRef.current)
+      themeToastTimerRef.current = window.setTimeout(() => {
+        setThemeNotification(null)
+        themeToastTimerRef.current = null
+      }, 3300)
+      viceFmEngine.playSfx('theme-shift').catch(() => {})
+    } else if (!isAutoTransition) {
+      lastAutoNotifiedRef.current = resolvedTheme
+    }
+
+    viceFmEngine.syncTimeThemeTrack(resolvedTheme, isAutoTransition).catch(() => {})
+  }, [theme, resolvedTheme])
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
@@ -239,7 +295,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (mode !== 'story') return
     const syncAmbience = () => {
       const loc = locationStore.activeLocation
-      let amb: AmbienceId = 'hero-coastline'
+      let amb: AmbienceId = resolvedTheme === 'night' ? 'contact-night' : 'hero-coastline'
       if (loc === 'about') amb = 'about-boulevard'
       else if (loc === 'skills') amb = 'skills-workshop'
       else if (loc === 'contributions') amb = 'sai-mission'
@@ -255,7 +311,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     syncAmbience()
     return locationStore.subscribe(syncAmbience)
-  }, [mode, activeProjectId])
+  }, [mode, activeProjectId, resolvedTheme])
 
   // Delegated tactile hover-tick & button click SFX (single listener, zero React re-renders)
   useEffect(() => {
@@ -296,6 +352,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     viceLensStore.setConfig({
       enabled: mode === 'story' && !introActive,
       mode: cursorMode,
+      resolvedTheme,
       contextEffects: cursorContextEffects,
       gpsTrail: cursorGpsTrail,
       clickEffects: cursorClickEffects,
@@ -306,6 +363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     mode,
     introActive,
     cursorMode,
+    resolvedTheme,
     cursorContextEffects,
     cursorGpsTrail,
     cursorClickEffects,
@@ -392,7 +450,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setTheme = useCallback((t: ThemeMode) => {
     setThemeState(t)
+    if (t === 'auto') {
+      viceFmEngine.clearManualTrackOverride()
+    }
     viceFmEngine.playSfx('theme-shift').catch(() => {})
+  }, [])
+  const dismissThemeNotification = useCallback(() => {
+    setThemeNotification(null)
+    if (themeToastTimerRef.current) {
+      window.clearTimeout(themeToastTimerRef.current)
+      themeToastTimerRef.current = null
+    }
   }, [])
   const setGraphicsQuality = useCallback((q: GraphicsQuality) => setGraphicsQualityState(q), [])
   const setReduceMotion = useCallback((v: boolean) => setReduceMotionState(v), [])
@@ -590,6 +658,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGraphicsQuality,
       setReduceMotion,
       setPauseBackground,
+      dismissThemeNotification,
       setCursorMode,
       setCursorContextEffects,
       setCursorGpsTrail,
@@ -616,6 +685,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGraphicsQuality,
       setReduceMotion,
       setPauseBackground,
+      dismissThemeNotification,
       setCursorMode,
       setCursorContextEffects,
       setCursorGpsTrail,
@@ -638,6 +708,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     () => ({
       mode,
       theme,
+      resolvedTheme,
+      themeNotification,
       graphicsQuality,
       resolvedQuality,
       reduceMotion,
@@ -661,6 +733,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [
       mode,
       theme,
+      resolvedTheme,
+      themeNotification,
       graphicsQuality,
       resolvedQuality,
       reduceMotion,

@@ -2,6 +2,7 @@
 // Runs refresh-rate-independent exponential interpolation and automatically suspends rAF when idle.
 
 import { playViceClickTone, playViceZoneEnterTone, type ViceToneKind } from '../utils/viceAudio'
+import { type ResolvedTheme } from '../data/portfolioData'
 
 export type CursorMode = 'vice-lens' | 'minimal' | 'native'
 
@@ -61,6 +62,7 @@ export interface ViceLensFrame {
 export interface ViceLensRuntimeConfig {
   enabled: boolean
   mode: CursorMode
+  resolvedTheme: ResolvedTheme
   contextEffects: boolean
   gpsTrail: boolean
   clickEffects: boolean
@@ -85,6 +87,7 @@ class ViceLensController {
   private config: ViceLensRuntimeConfig = {
     enabled: true,
     mode: 'vice-lens',
+    resolvedTheme: 'sunset',
     contextEffects: true,
     gpsTrail: true,
     clickEffects: true,

@@ -23,6 +23,7 @@ export const PersistentNavbar: React.FC = () => {
     mode,
     setMode,
     theme,
+    resolvedTheme,
     setTheme,
     pauseBackground,
     setPauseBackground,
@@ -45,12 +46,12 @@ export const PersistentNavbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [utilityOpen, setUtilityOpen] = useState(false)
 
-  const themeOrder: ThemeMode[] = ['sunrise', 'sunset', 'midnight']
+  const themeOrder: ThemeMode[] = ['auto', 'day', 'sunset', 'night']
   const nextTheme = () => {
     const idx = themeOrder.indexOf(theme)
     setTheme(themeOrder[(idx + 1) % themeOrder.length])
   }
-  const ThemeIcon = theme === 'sunrise' ? Sun : theme === 'sunset' ? Sunset : Moon
+  const ThemeIcon = resolvedTheme === 'day' ? Sun : resolvedTheme === 'sunset' ? Sunset : Moon
 
   const handleNavClick = (id: 'home' | (typeof CITY_LOCATIONS)[number]['id']) => {
     setMobileMenuOpen(false)
@@ -175,17 +176,40 @@ export const PersistentNavbar: React.FC = () => {
                     <Smartphone className="h-4 w-4 text-[#50E3D1]" />
                     Virtual Smartphone
                   </button>
-                  <button
-                    type="button"
-                    onClick={nextTheme}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#FFF4E6] hover:bg-white/10"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <ThemeIcon className="h-4 w-4 text-[#FFAC60]" />
-                      Sky Theme
-                    </span>
-                    <span className="text-[10px] uppercase text-[#50E3D1]">{theme}</span>
-                  </button>
+                  <div className="px-3 py-1.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold tracking-widest text-[#FFAC60] uppercase">
+                      <span className="inline-flex items-center gap-1.5">
+                        <ThemeIcon className="h-3.5 w-3.5" />
+                        N-City Sky
+                      </span>
+                      <span className="text-[#50E3D1]">
+                        {theme === 'auto' ? `AUTO • ${resolvedTheme}` : resolvedTheme}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1" role="group" aria-label="Theme Mode">
+                      {(['auto', 'day', 'sunset', 'night'] as ThemeMode[]).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setTheme(t)}
+                          className={`rounded-lg py-1 text-[10px] font-bold uppercase transition ${
+                            theme === t
+                              ? 'bg-[#FFAC60] text-[#151020]'
+                              : 'bg-white/5 text-[#FFF4E6]/80 hover:bg-white/10'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={nextTheme}
+                      className="sr-only"
+                    >
+                      Cycle Theme
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setPauseBackground(!pauseBackground)}

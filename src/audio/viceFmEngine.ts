@@ -110,6 +110,7 @@ class ViceFmAudioEngine {
   private wasPlayingBeforeHidden = false
   private trackRequestSeq = 0
   private progressTimer = 0
+  private manualTrackOverride = false
   private listeners = new Set<StateListener>()
   private visibilityBound = false
   private cachedSnapshot: ViceFmSnapshot
@@ -385,8 +386,9 @@ class ViceFmAudioEngine {
     }
   }
 
-  async selectTrack(index: number): Promise<void> {
+  async selectTrack(index: number, isManual = true, fadeMs = 170): Promise<void> {
     const safeIdx = ((index % VICE_FM_TRACKS.length) + VICE_FM_TRACKS.length) % VICE_FM_TRACKS.length
+    if (isManual) this.manualTrackOverride = true
     this.prefs.trackIndex = safeIdx
     this.savePrefs()
 
@@ -408,9 +410,10 @@ class ViceFmAudioEngine {
         await this.ctx.resume()
       }
       const now = this.ctx.currentTime
+      const downTau = Math.max(0.06, fadeMs / 2400)
       this.trackGain.gain.cancelScheduledValues(now)
-      this.trackGain.gain.setTargetAtTime(0.001, now, 0.07)
-      await new Promise((r) => window.setTimeout(r, 170))
+      this.trackGain.gain.setTargetAtTime(0.001, now, downTau)
+      await new Promise((r) => window.setTimeout(r, fadeMs))
       if (seq !== this.trackRequestSeq) return
 
       this.musicEl.src = track.src
@@ -425,7 +428,7 @@ class ViceFmAudioEngine {
       }
 
       this.loadingStatus = 'ready'
-      this.trackGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.14)
+      this.trackGain.gain.setTargetAtTime(1, this.ctx.currentTime, fadeMs > 600 ? 0.85 : 0.14)
       this.emit()
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : `Failed switching to ${track.title}`
@@ -434,6 +437,24 @@ class ViceFmAudioEngine {
       this.trackGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.08)
       this.emit()
     }
+  }
+
+  async syncTimeThemeTrack(resolvedTheme: 'day' | 'sunset' | 'night', isAutoTransition = false): Promise<void> {
+    if (this.manualTrackOverride) return
+    const targetIdx = resolvedTheme === 'sunset' ? 0 : resolvedTheme === 'night' ? 1 : 2
+    if (this.prefs.trackIndex === targetIdx) return
+    // Always store synced track index; crossfade only if audio is actively unlocked and enabled
+    if (!this.activated || !this.prefs.musicEnabled || this.prefs.muted || this.facultySilenced) {
+      this.prefs.trackIndex = targetIdx
+      this.savePrefs()
+      this.emit()
+      return
+    }
+    await this.selectTrack(targetIdx, false, isAutoTransition ? 1600 : 250)
+  }
+
+  clearManualTrackOverride() {
+    this.manualTrackOverride = false
   }
 
   async nextTrack(): Promise<void> {

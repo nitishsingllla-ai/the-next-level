@@ -39,6 +39,7 @@ export const HeroEnvironment: React.FC = memo(() => {
     navigateToSection,
     setDirectorOpen,
     setMode,
+    resolvedTheme,
     introActive,
     skipIntro,
     replayIntro,
@@ -166,9 +167,13 @@ export const HeroEnvironment: React.FC = memo(() => {
     if (introActive) return
     const timers: number[] = []
     const isDesktopPointer = window.matchMedia?.('(pointer: fine)')?.matches ?? false
-    const urls = isDesktopPointer
-      ? ['/assets/art/ncity-hero-night-1600.jpg', ...IDLE_DECODE_URLS]
-      : IDLE_DECODE_URLS
+    const lensArtUrl =
+      resolvedTheme === 'day'
+        ? '/assets/art/ncity-hero-1600.jpg'
+        : resolvedTheme === 'sunset'
+          ? '/assets/art/ncity-hero-night-1600.jpg'
+          : '/assets/art/ncity-hero-day-1600.jpg'
+    const urls = isDesktopPointer ? [lensArtUrl, ...IDLE_DECODE_URLS] : IDLE_DECODE_URLS
     urls.forEach((src, index) => {
       const id = window.setTimeout(() => {
         const img = new Image()
@@ -179,7 +184,7 @@ export const HeroEnvironment: React.FC = memo(() => {
       timers.push(id)
     })
     return () => timers.forEach((id) => window.clearTimeout(id))
-  }, [introActive])
+  }, [introActive, resolvedTheme])
 
   const handleSkipIntro = () => {
     if (tlRef.current) {

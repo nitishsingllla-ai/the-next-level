@@ -17,6 +17,8 @@ import { DevPerfMonitor } from './components/DevPerfMonitor'
 import { ViceLensOverlay } from './components/ViceLensOverlay'
 import { ViceFmPlayer } from './components/ViceFmPlayer'
 import { DevAudioDebugger } from './components/DevAudioDebugger'
+import { LiveCityClock } from './components/LiveCityClock'
+import { DevTimeDebugger } from './components/DevTimeDebugger'
 import { FacultyMode } from './components/FacultyMode'
 import { CinematicScrollEngine } from './components/CinematicScrollEngine'
 
@@ -92,8 +94,10 @@ const AppShell: React.FC = () => {
       <CameraTransitionOverlay />
       <ViceLensOverlay />
       <ViceFmPlayer />
+      <LiveCityClock />
       <DevPerfMonitor />
       <DevAudioDebugger />
+      <DevTimeDebugger />
 
       <Suspense fallback={null}>
         {directorOpen && <DirectorMode />}

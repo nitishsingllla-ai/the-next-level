@@ -197,13 +197,13 @@ export const VirtualPhone: React.FC = () => {
                 <div className="mb-1.5 text-[10px] font-bold tracking-widest text-[#FFAC60] uppercase">
                   Atmospheric Theme
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(['sunrise', 'sunset', 'midnight'] as ThemeMode[]).map((t) => (
+                <div className="grid grid-cols-4 gap-1">
+                  {(['auto', 'day', 'sunset', 'night'] as ThemeMode[]).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setTheme(t)}
-                      className={`rounded-lg border py-1.5 text-[11px] font-bold capitalize ${
+                      className={`rounded-lg border py-1.5 text-[10px] font-bold uppercase ${
                         theme === t
                           ? 'border-[#50E3D1] bg-[#50E3D1] text-[#151020]'
                           : 'border-white/15 bg-white/5 text-[#FFF4E6]'

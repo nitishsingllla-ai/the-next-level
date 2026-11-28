@@ -1,7 +1,9 @@
 import React, { memo, useEffect, useRef, useState } from 'react'
 import { useAppCore } from '../context/AppContext'
+import { type ResolvedTheme } from '../data/portfolioData'
 import { attachCssParallax } from '../motion/motionEngine'
 import { viceLensStore } from '../motion/viceLensStore'
+import { computeCelestialMetrics, useNCityClock } from '../time/timeEngine'
 import { BayCinemagraphCanvas } from './BayCinemagraphCanvas'
 
 interface TropicalBackdropProps {
@@ -10,10 +12,31 @@ interface TropicalBackdropProps {
   atmosRef?: React.RefObject<HTMLDivElement | null>
 }
 
+const ARTWORK_MAP: Record<ResolvedTheme, { src: string; srcSet: string }> = {
+  day: {
+    src: '/assets/art/ncity-hero-day-1600.jpg',
+    srcSet: '/assets/art/ncity-hero-day-800.jpg 800w, /assets/art/ncity-hero-day-1600.jpg 1600w',
+  },
+  sunset: {
+    src: '/assets/art/ncity-hero-1600.jpg',
+    srcSet: '/assets/art/ncity-hero-800.jpg 800w, /assets/art/ncity-hero-1600.jpg 1600w',
+  },
+  night: {
+    src: '/assets/art/ncity-hero-night-1600.jpg',
+    srcSet: '/assets/art/ncity-hero-night-800.jpg 800w, /assets/art/ncity-hero-night-1600.jpg 1600w',
+  },
+}
+
+const LENS_PAIR_MAP: Record<ResolvedTheme, ResolvedTheme> = {
+  day: 'sunset',
+  sunset: 'night',
+  night: 'day',
+}
+
 export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
   ({ interactiveParallax = true, cameraRef, atmosRef }) => {
     const {
-      theme,
+      resolvedTheme,
       resolvedQuality,
       reduceMotion,
       pauseBackground,
@@ -21,10 +44,39 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
       cursorMode,
       cursorContextEffects,
     } = useAppCore()
+    const clock = useNCityClock()
     const rootRef = useRef<HTMLDivElement | null>(null)
     const parallaxBoxRef = useRef<HTMLDivElement | null>(null)
     const nightLayerRef = useRef<HTMLDivElement | null>(null)
     const [offscreenPaused, setOffscreenPaused] = useState(false)
+
+    // Two-slot crossfade state so only active + outgoing theme render (3.8s smooth transition)
+    const [activeTheme, setActiveTheme] = useState<ResolvedTheme>(resolvedTheme)
+    const [outgoingTheme, setOutgoingTheme] = useState<ResolvedTheme | null>(null)
+    const [incomingOpacity, setIncomingOpacity] = useState<number>(1)
+
+    useEffect(() => {
+      if (resolvedTheme === activeTheme) return
+      if (reduceMotion) {
+        setOutgoingTheme(null)
+        setActiveTheme(resolvedTheme)
+        setIncomingOpacity(1)
+        return
+      }
+      setOutgoingTheme(activeTheme)
+      setActiveTheme(resolvedTheme)
+      setIncomingOpacity(0)
+      const raf = window.requestAnimationFrame(() => {
+        setIncomingOpacity(1)
+      })
+      const timer = window.setTimeout(() => {
+        setOutgoingTheme(null)
+      }, 3950)
+      return () => {
+        window.cancelAnimationFrame(raf)
+        window.clearTimeout(timer)
+      }
+    }, [resolvedTheme, activeTheme, reduceMotion])
 
     const motionPaused = reduceMotion || pauseBackground || resolvedQuality === 'lite'
     const isFinePointer =
@@ -56,22 +108,22 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
       return () => observer.disconnect()
     }, [])
 
-    // Sub-pixel synchronized Night Reality Lens reveal clipped cleanly via GPU clip-path
+    // Sub-pixel synchronized Vice Lens Alternate Reality Reveal (Day->Sunset, Sunset->Night, Night->Day)
     useEffect(() => {
-      const nightLayer = nightLayerRef.current
+      const lensLayer = nightLayerRef.current
       const box = parallaxBoxRef.current
-      if (!nightLayer || !box) return
+      if (!lensLayer || !box) return
 
       if (!lensEnabled || offscreenPaused) {
-        nightLayer.style.opacity = '0'
-        nightLayer.style.clipPath = 'circle(0px at 50% 50%)'
+        lensLayer.style.opacity = '0'
+        lensLayer.style.clipPath = 'circle(0px at 50% 50%)'
         return
       }
 
       const unsub = viceLensStore.subscribe((f) => {
         if (f.lensRadius < 1) {
-          nightLayer.style.opacity = '0'
-          nightLayer.style.clipPath = 'circle(0px at 50% 50%)'
+          lensLayer.style.opacity = '0'
+          lensLayer.style.clipPath = 'circle(0px at 50% 50%)'
           return
         }
 
@@ -83,20 +135,31 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
         const localY = (f.sy - rect.top) * (box.offsetHeight / rect.height)
         const localR = f.lensRadius * scaleX
 
-        nightLayer.style.opacity = Math.min(1, f.lensRadius / 24).toFixed(3)
-        nightLayer.style.clipPath = `circle(${localR.toFixed(1)}px at ${localX.toFixed(1)}px ${localY.toFixed(1)}px)`
+        lensLayer.style.opacity = Math.min(1, f.lensRadius / 24).toFixed(3)
+        lensLayer.style.clipPath = `circle(${localR.toFixed(1)}px at ${localX.toFixed(1)}px ${localY.toFixed(1)}px)`
       })
 
       return unsub
     }, [lensEnabled, offscreenPaused])
 
-    // Subtle atmospheric theme grading — preserves bright sunset, pink clouds & golden city!
+    const activeArt = ARTWORK_MAP[activeTheme]
+    const outgoingArt = outgoingTheme ? ARTWORK_MAP[outgoingTheme] : null
+    const lensTheme = LENS_PAIR_MAP[activeTheme]
+    const lensArt = ARTWORK_MAP[lensTheme]
+    const celestial = computeCelestialMetrics(clock.now, activeTheme)
+
+    // Light theme grading — preserves vivid skies & coastal light while keeping contrast strong
     const themeTint =
-      theme === 'sunrise'
-        ? 'linear-gradient(180deg, rgba(255,184,112,0.10) 0%, rgba(255,134,174,0.04) 48%, rgba(21,16,32,0.44) 100%)'
-        : theme === 'midnight'
-          ? 'linear-gradient(180deg, rgba(8,10,34,0.58) 0%, rgba(22,15,54,0.42) 50%, rgba(15,11,26,0.78) 100%)'
+      activeTheme === 'day'
+        ? 'linear-gradient(180deg, rgba(16,84,148,0.06) 0%, rgba(80,227,209,0.03) 50%, rgba(16,24,41,0.44) 100%)'
+        : activeTheme === 'night'
+          ? 'linear-gradient(180deg, rgba(10,8,28,0.16) 0%, rgba(28,16,58,0.10) 50%, rgba(15,11,26,0.52) 100%)'
           : 'linear-gradient(180deg, rgba(21,16,32,0.04) 0%, rgba(37,32,68,0.02) 52%, rgba(21,16,32,0.46) 100%)'
+
+    const leftScrim =
+      activeTheme === 'day'
+        ? 'linear-gradient(100deg, rgba(11,22,42,0.82) 0%, rgba(11,22,42,0.56) 35%, rgba(11,22,42,0.14) 58%, rgba(11,22,42,0) 78%)'
+        : 'linear-gradient(100deg, rgba(16,11,26,0.82) 0%, rgba(16,11,26,0.52) 34%, rgba(16,11,26,0.12) 56%, rgba(16,11,26,0) 76%)'
 
     return (
       <div
@@ -106,7 +169,7 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
         className="pointer-events-none absolute inset-0 overflow-hidden select-none"
         style={{ '--px': '0', '--py': '0' } as React.CSSProperties}
       >
-        {/* GPU Camera Layer with 1:1 locked Bay Cinemagraph & Night Reality Reveal */}
+        {/* GPU Camera Layer with Two-Slot Theme Crossfade, Bay Cinemagraph & Vice Lens Reality */}
         <div ref={cameraRef} className="absolute inset-0 will-change-transform">
           <div
             ref={parallaxBoxRef}
@@ -117,26 +180,45 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
                 : 'translate3d(calc(var(--px) * -10px), calc(var(--py) * -4px), 0) scale(1.03)',
             }}
           >
+            {/* Outgoing Theme Plate during automatic/manual 3.8s transition */}
+            {outgoingArt && (
+              <img
+                src={outgoingArt.src}
+                srcSet={outgoingArt.srcSet}
+                sizes="100vw"
+                alt=""
+                width={1600}
+                height={900}
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover object-center"
+              />
+            )}
+
+            {/* Active Theme Artwork */}
             <img
-              src="/assets/art/ncity-hero-1600.jpg"
-              srcSet="/assets/art/ncity-hero-800.jpg 800w, /assets/art/ncity-hero-1600.jpg 1600w"
+              src={activeArt.src}
+              srcSet={activeArt.srcSet}
               sizes="100vw"
               alt=""
               width={1600}
               height={900}
               fetchPriority="high"
               decoding="async"
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-center transition-opacity ease-in-out"
+              style={{
+                opacity: incomingOpacity,
+                transitionDuration: reduceMotion ? '0ms' : '3800ms',
+              }}
             />
 
-            {/* Real painted bay-water optical ripple layer locked 1:1 over the artwork */}
+            {/* Real painted bay-water optical ripple layer synced to active theme artwork */}
             <BayCinemagraphCanvas
-              src="/assets/art/ncity-hero-1600.jpg"
+              src={activeArt.src}
               active={!motionPaused}
               paused={offscreenPaused || motionPaused}
             />
 
-            {/* Matching Neon Nighttime N-City Artwork revealed exclusively inside Vice Lens */}
+            {/* Dynamic Pixel-Aligned Alternate Reality revealed inside Vice Lens */}
             {lensEnabled && (
               <div
                 ref={nightLayerRef}
@@ -144,8 +226,8 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
                 style={{ opacity: 0, clipPath: 'circle(0px at 50% 50%)' }}
               >
                 <img
-                  src="/assets/art/ncity-hero-night-1600.jpg"
-                  srcSet="/assets/art/ncity-hero-night-800.jpg 800w, /assets/art/ncity-hero-night-1600.jpg 1600w"
+                  src={lensArt.src}
+                  srcSet={lensArt.srcSet}
                   sizes="100vw"
                   alt=""
                   width={1600}
@@ -159,8 +241,42 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
           </div>
         </div>
 
-        {/* Soft Atmospheric Sun Rays & Slow Cloud Warmth */}
+        {/* Dynamic Sun & Moon Celestial System + Atmospheric Glow */}
         <div ref={atmosRef} className="absolute inset-0">
+          {/* Nighttime Stars */}
+          <div
+            className="absolute inset-x-0 top-0 h-[55%] transition-opacity duration-[3500ms]"
+            style={{
+              opacity: celestial.starsOpacity,
+              backgroundImage:
+                'radial-gradient(1.5px 1.5px at 14% 16%, #FFF4E6 99%, transparent), radial-gradient(1px 1px at 31% 11%, #50E3D1 99%, transparent), radial-gradient(1.5px 1.5px at 48% 21%, #FFF4E6 99%, transparent), radial-gradient(1px 1px at 66% 14%, #FF72B6 99%, transparent), radial-gradient(1.5px 1.5px at 82% 24%, #FFF4E6 99%, transparent)',
+            }}
+          />
+
+          {/* Celestial Sun / Moon Arc */}
+          <div
+            className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-[2500ms] ease-out"
+            style={{
+              left: `${celestial.xPct.toFixed(1)}%`,
+              top: `${celestial.yPct.toFixed(1)}%`,
+            }}
+          >
+            <div
+              className="h-44 w-44 rounded-full mix-blend-screen blur-2xl"
+              style={{ backgroundColor: celestial.glowColor }}
+            />
+            <div
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                width: celestial.kind === 'moon' ? '26px' : '34px',
+                height: celestial.kind === 'moon' ? '26px' : '34px',
+                backgroundColor: celestial.coreColor,
+                opacity: celestial.kind === 'moon' ? 0.85 : activeTheme === 'day' ? 0.55 : 0.72,
+                boxShadow: `0 0 28px ${celestial.glowColor}`,
+              }}
+            />
+          </div>
+
           {!motionPaused && (
             <div
               className="hero-cloud-veil absolute inset-x-[-8%] top-[2%] h-[36%] opacity-30 mix-blend-screen will-change-transform"
@@ -170,34 +286,18 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(
               }}
             />
           )}
-
-          <div
-            className={motionPaused ? 'absolute inset-0 opacity-45' : 'hero-sun-pulse absolute inset-0 mix-blend-screen'}
-            style={{
-              background:
-                theme === 'midnight'
-                  ? 'radial-gradient(circle 420px at 78% 42%, rgba(80,227,209,0.16), transparent 72%)'
-                  : 'radial-gradient(circle 520px at 11% 52%, rgba(255,184,110,0.28), rgba(255,114,182,0.10) 48%, transparent 74%)',
-            }}
-          />
         </div>
 
-        {/* Light Theme Tint — leaves bright sunset & coastline vivid */}
+        {/* Smooth 3.8s Atmospheric Grading */}
         <div
-          className="absolute inset-0 transition-opacity duration-500"
+          className="absolute inset-0 transition-opacity duration-[3800ms]"
           style={{ background: themeTint }}
         />
 
-        {/* Localized Left-Side Contrast Gradient behind Typography & Introduction Only */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(100deg, rgba(16,11,26,0.82) 0%, rgba(16,11,26,0.52) 34%, rgba(16,11,26,0.12) 56%, rgba(16,11,26,0) 76%)',
-          }}
-        />
+        {/* Localized Left-Side Contrast Gradient for Readable Typography */}
+        <div className="absolute inset-0 transition-all duration-[3000ms]" style={{ background: leftScrim }} />
 
-        {/* Clean Bottom Transition Horizon Fade */}
+        {/* Bottom Horizon Merge Fade */}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#151020] to-transparent" />
       </div>
     )

@@ -39,6 +39,7 @@ export const ViceLensOverlay: React.FC = memo(() => {
   const {
     mode,
     introActive,
+    resolvedTheme,
     cursorMode,
     cursorContextEffects,
     cursorGpsTrail,
@@ -70,6 +71,10 @@ export const ViceLensOverlay: React.FC = memo(() => {
   const gpsPathRef = useRef<SVGPathElement | null>(null)
   const gpsMarkerRef = useRef<SVGGElement | null>(null)
   const rippleRefs = useRef<Array<HTMLDivElement | null>>([])
+  const lensTagRef = useRef<HTMLDivElement | null>(null)
+  const rimStopARef = useRef<SVGStopElement | null>(null)
+  const rimStopBRef = useRef<SVGStopElement | null>(null)
+  const rimStopCRef = useRef<SVGStopElement | null>(null)
 
   useEffect(() => {
     if (!active) return
@@ -126,8 +131,37 @@ export const ViceLensOverlay: React.FC = memo(() => {
         minimalRingRef.current.style.opacity = hideBaseRing ? '0' : '1'
         const scale = 1 + Math.min(0.35, f.speed * 0.012)
         minimalRingRef.current.style.transform = `translate3d(-50%, -50%, 0) scale(${scale.toFixed(3)})`
+        const defaultBorder =
+          resolvedTheme === 'day'
+            ? 'rgba(80,227,209,0.72)'
+            : resolvedTheme === 'night'
+              ? 'rgba(199,157,255,0.72)'
+              : 'rgba(255,172,96,0.68)'
         minimalRingRef.current.style.borderColor =
-          f.zone === 'contact-link' ? 'rgba(80,227,209,0.72)' : 'rgba(255,244,230,0.42)'
+          f.zone === 'contact-link' ? 'rgba(80,227,209,0.85)' : defaultBorder
+      }
+
+      // Dynamic cursor palette & Reality label synced to Day / Sunset / Night
+      if (lensTagRef.current && rimStopARef.current && rimStopBRef.current && rimStopCRef.current) {
+        if (resolvedTheme === 'day') {
+          lensTagRef.current.textContent = 'VICE LENS · SUNSET REALITY'
+          lensTagRef.current.style.color = '#FFF4E6'
+          rimStopARef.current.setAttribute('stop-color', '#FFF4E6')
+          rimStopBRef.current.setAttribute('stop-color', '#50E3D1')
+          rimStopCRef.current.setAttribute('stop-color', '#FFAC60')
+        } else if (resolvedTheme === 'night') {
+          lensTagRef.current.textContent = 'VICE LENS · DAY REALITY'
+          lensTagRef.current.style.color = '#C79DFF'
+          rimStopARef.current.setAttribute('stop-color', '#C79DFF')
+          rimStopBRef.current.setAttribute('stop-color', '#50E3D1')
+          rimStopCRef.current.setAttribute('stop-color', '#FFF4E6')
+        } else {
+          lensTagRef.current.textContent = 'VICE LENS · NIGHT REALITY'
+          lensTagRef.current.style.color = '#50E3D1'
+          rimStopARef.current.setAttribute('stop-color', '#FF72B6')
+          rimStopBRef.current.setAttribute('stop-color', '#FFAC60')
+          rimStopCRef.current.setAttribute('stop-color', '#50E3D1')
+        }
       }
 
       // 4. About Me: Restrained Photographic Warm Spotlight
@@ -293,7 +327,7 @@ export const ViceLensOverlay: React.FC = memo(() => {
     })
 
     return unsubscribe
-  }, [active, cursorMode, cursorContextEffects, cursorGpsTrail, cursorClickEffects])
+  }, [active, resolvedTheme, cursorMode, cursorContextEffects, cursorGpsTrail, cursorClickEffects])
 
   if (!active) return null
 
@@ -398,9 +432,9 @@ export const ViceLensOverlay: React.FC = memo(() => {
           <svg viewBox="0 0 260 260" className="h-full w-full overflow-visible">
             <defs>
               <linearGradient id="vl-lens-rim" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FF72B6" stopOpacity="0.92" />
-                <stop offset="50%" stopColor="#FFAC60" stopOpacity="0.75" />
-                <stop offset="100%" stopColor="#50E3D1" stopOpacity="0.95" />
+                <stop ref={rimStopARef} offset="0%" stopColor="#FF72B6" stopOpacity="0.92" />
+                <stop ref={rimStopBRef} offset="50%" stopColor="#FFAC60" stopOpacity="0.75" />
+                <stop ref={rimStopCRef} offset="100%" stopColor="#50E3D1" stopOpacity="0.95" />
               </linearGradient>
             </defs>
             <circle
@@ -426,7 +460,10 @@ export const ViceLensOverlay: React.FC = memo(() => {
             <line x1="0" y1="130" x2="7" y2="130" stroke="#FFAC60" strokeWidth="1.5" />
             <line x1="253" y1="130" x2="260" y2="130" stroke="#50E3D1" strokeWidth="1.5" />
           </svg>
-          <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#50E3D1]/35 bg-[#120d1f]/88 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.2em] text-[#50E3D1] uppercase">
+          <div
+            ref={lensTagRef}
+            className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#50E3D1]/35 bg-[#120d1f]/88 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.2em] text-[#50E3D1] uppercase"
+          >
             VICE LENS · NIGHT REALITY
           </div>
         </div>

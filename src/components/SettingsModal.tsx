@@ -9,6 +9,7 @@ export const SettingsModal: React.FC = () => {
     settingsOpen,
     setSettingsOpen,
     theme,
+    resolvedTheme,
     setTheme,
     graphicsQuality,
     setGraphicsQuality,
@@ -56,14 +57,19 @@ export const SettingsModal: React.FC = () => {
           Preferences are saved locally in your browser.
         </p>
 
-        {/* Atmospheric Theme */}
+        {/* Atmospheric Time of Day */}
         <div className="mt-5">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-widest text-[#FFAC60] uppercase">
-            <Sun className="h-3.5 w-3.5" />
-            Atmospheric Time of Day
+          <div className="mb-2 flex items-center justify-between text-xs font-bold tracking-widest text-[#FFAC60] uppercase">
+            <span className="inline-flex items-center gap-1.5">
+              <Sun className="h-3.5 w-3.5" />
+              N-City Dynamic Time Engine
+            </span>
+            <span className="text-[10px] text-[#50E3D1]">
+              {theme === 'auto' ? `AUTO • ${resolvedTheme.toUpperCase()} · LOCAL SYNC` : `MANUAL • ${resolvedTheme.toUpperCase()}`}
+            </span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(['sunrise', 'sunset', 'midnight'] as ThemeMode[]).map((t) => (
+          <div className="grid grid-cols-4 gap-2">
+            {(['auto', 'day', 'sunset', 'night'] as ThemeMode[]).map((t) => (
               <button
                 key={t}
                 type="button"

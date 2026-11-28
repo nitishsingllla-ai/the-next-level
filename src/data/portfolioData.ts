@@ -1,4 +1,6 @@
-export type ThemeMode = 'sunrise' | 'sunset' | 'midnight'
+export type ResolvedTheme = 'day' | 'sunset' | 'night'
+export type ThemePreference = 'auto' | ResolvedTheme
+export type ThemeMode = ThemePreference
 export type GraphicsQuality = 'auto' | 'ultra' | 'balanced' | 'lite'
 export type AppViewMode = 'story' | 'faculty'
 
