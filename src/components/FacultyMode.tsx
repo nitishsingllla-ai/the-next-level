@@ -72,18 +72,18 @@ export const FacultyMode: React.FC = () => {
             </button>
           </div>
 
-          {/* One-Click Academic Rubric Coverage Checklist */}
+          {/* Quick-Jump Section Directory */}
           <div className="mt-6 border-t border-white/10 pt-5">
             <div className="mb-3 flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#FFAC60] uppercase">
               <ClipboardCheck className="h-4 w-4" />
-              10-Mark Academic Rubric Quick Jump Checklist
+              Portfolio Section Quick Jump
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {ACADEMIC_RUBRIC.map((item) => (
                 <a
                   key={item.id}
                   href={`#faculty-${item.id}`}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-[#151020] p-3 text-left transition hover:border-[#50E3D1]"
+                  className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#151020] p-3 text-left transition hover:border-[#50E3D1]"
                 >
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#FFF4E6]">
@@ -92,22 +92,16 @@ export const FacultyMode: React.FC = () => {
                     </div>
                     <p className="mt-1 text-[11px] text-[#d5c7df]">{item.verificationNote}</p>
                   </div>
-                  <span className="shrink-0 rounded-md bg-[#50E3D1]/15 px-2 py-0.5 text-[11px] font-extrabold text-[#50E3D1]">
-                    {item.marks}M
-                  </span>
                 </a>
               ))}
             </div>
           </div>
         </div>
 
-        {/* 1. ABOUT ME (1 Mark) */}
+        {/* 1. ABOUT ME */}
         <section id="faculty-about" className="mt-8 rounded-3xl border border-white/12 bg-[#1a1428] p-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="border-b border-white/10 pb-3">
             <h2 className="font-display text-3xl text-[#FFF4E6]">1. ABOUT ME</h2>
-            <span className="rounded-lg bg-[#FF72B6]/20 px-2.5 py-1 text-xs font-bold text-[#FF72B6]">
-              1.0 Mark
-            </span>
           </div>
           <div className="mt-4 grid gap-6 md:grid-cols-3">
             <div className="space-y-2 text-xs text-[#d5c7df]">
@@ -134,13 +128,10 @@ export const FacultyMode: React.FC = () => {
           </div>
         </section>
 
-        {/* 2. SKILLS (1.5 Marks) */}
+        {/* 2. SKILLS */}
         <section id="faculty-skills" className="mt-8 rounded-3xl border border-white/12 bg-[#1a1428] p-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="border-b border-white/10 pb-3">
             <h2 className="font-display text-3xl text-[#FFF4E6]">2. SKILLS</h2>
-            <span className="rounded-lg bg-[#FFAC60]/20 px-2.5 py-1 text-xs font-bold text-[#FFAC60]">
-              1.5 Marks
-            </span>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {(['PROGRAMMING', 'DEVELOPMENT', 'BUSINESS & ENTREPRENEURSHIP'] as const).map(
@@ -163,7 +154,7 @@ export const FacultyMode: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. S&AI OPEN-SOURCE CONTRIBUTIONS (3 Marks — Dedicated Section) */}
+        {/* 3. S&AI OPEN-SOURCE CONTRIBUTIONS */}
         <section
           id="faculty-contributions"
           className="mt-8 rounded-3xl border border-[#50E3D1]/40 bg-[#1a1428] p-6"
@@ -178,20 +169,15 @@ export const FacultyMode: React.FC = () => {
                 {prSource === 'live' ? 'Live GitHub API' : 'Verified Local Snapshot (2026-11-28)'}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <a
-                href={SAI_REPO.authorFilteredUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#50E3D1] px-3 py-1.5 text-xs font-extrabold text-[#151020]"
-              >
-                Verify All PRs on GitHub
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-              <span className="rounded-lg bg-[#50E3D1]/20 px-2.5 py-1 text-xs font-bold text-[#50E3D1]">
-                3.0 Marks
-              </span>
-            </div>
+            <a
+              href={SAI_REPO.authorFilteredUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#50E3D1] px-3 py-1.5 text-xs font-extrabold text-[#151020]"
+            >
+              Verify All PRs on GitHub
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -262,13 +248,10 @@ export const FacultyMode: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. PERSONAL PROJECTS (2.5 Marks) */}
+        {/* 4. PERSONAL PROJECTS */}
         <section id="faculty-projects" className="mt-8 rounded-3xl border border-white/12 bg-[#1a1428] p-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="border-b border-white/10 pb-3">
             <h2 className="font-display text-3xl text-[#FFF4E6]">4. PERSONAL PROJECTS</h2>
-            <span className="rounded-lg bg-[#9254DE]/25 px-2.5 py-1 text-xs font-bold text-[#FF72B6]">
-              2.5 Marks
-            </span>
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -329,15 +312,12 @@ export const FacultyMode: React.FC = () => {
           </div>
         </section>
 
-        {/* 5. EDUCATION & ACHIEVEMENTS (1 Mark) */}
+        {/* 5. EDUCATION & ACHIEVEMENTS */}
         <section id="faculty-education" className="mt-8 rounded-3xl border border-white/12 bg-[#1a1428] p-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="border-b border-white/10 pb-3">
             <h2 className="font-display text-3xl text-[#FFF4E6]">
               5. EDUCATION &amp; CLUB MEMBERSHIPS
             </h2>
-            <span className="rounded-lg bg-[#FFAC60]/20 px-2.5 py-1 text-xs font-bold text-[#FFAC60]">
-              1.0 Mark
-            </span>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-[#151020] p-4">
@@ -362,13 +342,10 @@ export const FacultyMode: React.FC = () => {
           </div>
         </section>
 
-        {/* 6. CONTACT (1 Mark) */}
+        {/* 6. CONTACT */}
         <section id="faculty-contact" className="mt-8 rounded-3xl border border-white/12 bg-[#1a1428] p-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="border-b border-white/10 pb-3">
             <h2 className="font-display text-3xl text-[#FFF4E6]">6. CONTACT</h2>
-            <span className="rounded-lg bg-[#FF72B6]/20 px-2.5 py-1 text-xs font-bold text-[#FF72B6]">
-              1.0 Mark
-            </span>
           </div>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
             <a
