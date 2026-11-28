@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+:root {
+  --vice-pink: #FF72B6;
+  --sunset-orange: #FFAC60;
+  --electric-purple: #9254DE;
+  --tropical-aqua: #50E3D1;
+  --midnight-black: #151020;
+  --warm-ivory: #FFF4E6;
+  --deep-indigo: #252044;
+
+  /* Theme-reactive tokens (default: sunset) */
+  --sky-top: #1c1233;
+  --sky-mid: #632b6c;
+  --sky-horizon: #ff72b6;
+  --sky-glow: #ffac60;
+  --sun-core: #ffdf8c;
+  --sun-rim: #ff72b6;
+  --surface-primary: #151020;
+  --surface-elevated: #252044;
+  --surface-card: rgba(37, 32, 68, 0.84);
+  --text-primary: #FFF4E6;
+  --text-muted: #d5c7df;
+  --accent-primary: #FF72B6;
+  --accent-secondary: #50E3D1;
+  --accent-warm: #FFAC60;
+  --border-subtle: rgba(255, 244, 230, 0.14);
+}
+
+[data-theme="sunrise"] {
+  --sky-top: #261b47;
+  --sky-mid: #8e4c73;
+  --sky-horizon: #ffac60;
+  --sky-glow: #ffe0a3;
+  --sun-core: #fff6cf;
+  --sun-rim: #ffac60;
+  --surface-primary: #191326;
+  --surface-elevated: #291f3d;
+  --surface-card: rgba(41, 31, 61, 0.86);
+  --accent-primary: #FFAC60;
+  --accent-secondary: #50E3D1;
+  --accent-warm: #FF72B6;
+}
+
+[data-theme="sunset"] {
+  --sky-top: #1c1233;
+  --sky-mid: #632b6c;
+  --sky-horizon: #ff72b6;
+  --sky-glow: #ffac60;
+  --sun-core: #ffe199;
+  --sun-rim: #ff72b6;
+  --surface-primary: #151020;
+  --surface-elevated: #252044;
+  --surface-card: rgba(37, 32, 68, 0.84);
+  --accent-primary: #FF72B6;
+  --accent-secondary: #50E3D1;
+  --accent-warm: #FFAC60;
+}
+
+[data-theme="midnight"] {
+  --sky-top: #090613;
+  --sky-mid: #161130;
+  --sky-horizon: #351d5e;
+  --sky-glow: #50e3d1;
+  --sun-core: #e9f5ff;
+  --sun-rim: #50e3d1;
+  --surface-primary: #0f0b1a;
+  --surface-elevated: #1c1736;
+  --surface-card: rgba(24, 19, 46, 0.88);
+  --accent-primary: #50E3D1;
+  --accent-secondary: #FF72B6;
+  --accent-warm: #9254DE;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+}
+
+.font-display {
+  font-family: 'Anton', 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.font-condensed {
+  font-family: 'Bebas Neue', 'Anton', sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.font-heading {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+.font-body {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Custom subtle animations using GPU-composited transforms only */
+@keyframes palmSway {
+  0%, 100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translate3d(-3%, 0, 0);
+  }
+  50% {
+    transform: translate3d(3%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-3%, 0, 0);
+  }
+}
+
+@keyframes oceanShimmer {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scaleX(0.97);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleX(1.03);
+  }
+}
+
+@keyframes signalPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.animate-palm {
+  transform-origin: bottom center;
+  animation: palmSway 7s ease-in-out infinite;
+}
+
+.animate-cloud {
+  animation: cloudDrift 28s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  animation: oceanShimmer 5s ease-in-out infinite;
+}
+
+.animate-signal {
+  animation: signalPulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Accessible focus outlines */
+:focus-visible {
+  outline: 2px solid #50E3D1;
+  outline-offset: 2px;
+}
+
+/* Reduced motion support (OS + explicit toggle) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-palm,
+  .animate-cloud,
+  .animate-shimmer,
+  .animate-signal {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.reduce-motion html,
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+
+.reduce-motion .animate-palm,
+.reduce-motion .animate-cloud,
+.reduce-motion .animate-shimmer,
+.reduce-motion .animate-signal {
+  animation: none !important;
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #151020;
+}
+::-webkit-scrollbar-thumb {
+  background: #3d3166;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF72B6;
+}
