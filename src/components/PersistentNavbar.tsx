@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Compass,
   Film,
@@ -45,6 +45,31 @@ export const PersistentNavbar: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [utilityOpen, setUtilityOpen] = useState(false)
+  const experienceMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!utilityOpen) return
+
+    const handlePointerDownOutside = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (experienceMenuRef.current && target && !experienceMenuRef.current.contains(target)) {
+        setUtilityOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setUtilityOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDownOutside, true)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDownOutside, true)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [utilityOpen])
 
   const themeOrder: ThemeMode[] = ['auto', 'day', 'sunset', 'night']
   const nextTheme = () => {
@@ -129,10 +154,13 @@ export const PersistentNavbar: React.FC = () => {
         {/* Right Controls: Utility Popover + Prominent Faculty Mode */}
         <div className="relative flex items-center gap-2">
           {mode === 'story' && (
-            <div className="relative">
+            <div ref={experienceMenuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setUtilityOpen((v) => !v)}
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  setUtilityOpen((v) => !v)
+                }}
                 aria-expanded={utilityOpen}
                 aria-label="Experience and Settings"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#FFF4E6] transition hover:border-[#FFAC60]/60"
