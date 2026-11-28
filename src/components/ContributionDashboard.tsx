@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   ExternalLink,
@@ -11,25 +13,59 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
-import { type PullRequestRecord, SAI_REPO, VERIFIED_SAI_PRS_SNAPSHOT } from '../data/portfolioData'
+import {
+  type PullRequestRecord,
+  SAI_REPO,
+  VERIFIED_SAI_PRS_SNAPSHOT,
+} from '../data/portfolioData'
 import { fetchSaiPullRequests } from '../utils/githubService'
 import { useApp } from '../context/AppContext'
 import { PullRequestDetails } from './PullRequestDetails'
 
 type StatusFilter = 'all' | 'merged' | 'open' | 'closed'
 
+const SESSION_CACHE_KEY = 'tnl_sai_prs_cache_v1'
+
+interface CachedSaiData {
+  prs: PullRequestRecord[]
+  source: 'live' | 'snapshot'
+  lastFetched: string
+  statusMessage: string
+}
+
+function readCachedSaiData(): CachedSaiData | null {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as CachedSaiData
+    return parsed?.prs?.length ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export const ContributionDashboard: React.FC = () => {
   const { navigateToSection } = useApp()
 
-  const [prs, setPrs] = useState<PullRequestRecord[]>(VERIFIED_SAI_PRS_SNAPSHOT)
-  const [source, setSource] = useState<'live' | 'snapshot'>('snapshot')
-  const [lastUpdated, setLastUpdated] = useState<string>(SAI_REPO.snapshotLastVerified)
+  const initialCache = useMemo(() => readCachedSaiData(), [])
+  const [prs, setPrs] = useState<PullRequestRecord[]>(
+    () => initialCache?.prs ?? VERIFIED_SAI_PRS_SNAPSHOT,
+  )
+  const [source, setSource] = useState<'live' | 'snapshot'>(
+    () => initialCache?.source ?? 'snapshot',
+  )
+  const [lastUpdated, setLastUpdated] = useState<string>(
+    () => initialCache?.lastFetched ?? SAI_REPO.snapshotLastVerified,
+  )
   const [statusMessage, setStatusMessage] = useState<string>(
-    'Initialized from verified local snapshot; syncing with GitHub API...',
+    () =>
+      initialCache?.statusMessage ??
+      'Verified local snapshot ready; revalidating against GitHub API.',
   )
   const [loading, setLoading] = useState<boolean>(false)
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [showAll, setShowAll] = useState<boolean>(false)
   const [selectedPr, setSelectedPr] = useState<PullRequestRecord | null>(null)
 
   const refreshFromGitHub = async () => {
@@ -39,22 +75,39 @@ export const ContributionDashboard: React.FC = () => {
     setSource(result.source)
     setLastUpdated(result.lastFetched)
     setStatusMessage(result.statusMessage)
+    try {
+      window.sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(result))
+    } catch {
+      // ignore
+    }
     setLoading(false)
   }
 
+  // Defer live GitHub check until browser is idle & cache per session so we never spam or block initial paint
   useEffect(() => {
+    if (initialCache) return
+
     let active = true
-    fetchSaiPullRequests().then((result) => {
-      if (!active) return
-      setPrs(result.prs)
-      setSource(result.source)
-      setLastUpdated(result.lastFetched)
-      setStatusMessage(result.statusMessage)
-    })
+    const timer = window.setTimeout(() => {
+      fetchSaiPullRequests().then((result) => {
+        if (!active) return
+        setPrs(result.prs)
+        setSource(result.source)
+        setLastUpdated(result.lastFetched)
+        setStatusMessage(result.statusMessage)
+        try {
+          window.sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(result))
+        } catch {
+          // ignore
+        }
+      })
+    }, 900)
+
     return () => {
       active = false
+      window.clearTimeout(timer)
     }
-  }, [])
+  }, [initialCache])
 
   const stats = useMemo(() => {
     const merged = prs.filter((p) => p.merged).length
@@ -74,6 +127,7 @@ export const ContributionDashboard: React.FC = () => {
       return (
         String(pr.number).includes(q) ||
         pr.title.toLowerCase().includes(q) ||
+        pr.summary.toLowerCase().includes(q) ||
         pr.dayLabel.toLowerCase().includes(q) ||
         pr.labId.toLowerCase().includes(q) ||
         pr.reactConcepts.some((c) => c.toLowerCase().includes(q))
@@ -81,68 +135,41 @@ export const ContributionDashboard: React.FC = () => {
     })
   }, [prs, statusFilter, searchQuery])
 
-  // Group PRs by React curriculum day for the activity bar chart
-  const dayDistribution = useMemo(() => {
-    const counts = new Map<string, { day: string; open: number; closed: number; merged: number }>()
-    prs.forEach((p) => {
-      const entry = counts.get(p.dayLabel) || { day: p.dayLabel, open: 0, closed: 0, merged: 0 }
-      if (p.merged) entry.merged += 1
-      else if (p.state === 'open') entry.open += 1
-      else entry.closed += 1
-      counts.set(p.dayLabel, entry)
-    })
-    return Array.from(counts.values())
-  }, [prs])
+  // Show compact initial slice (6 PRs) unless expanded or searching/filtering
+  const isFiltering = Boolean(searchQuery.trim()) || statusFilter !== 'all'
+  const visiblePrs = showAll || isFiltering ? filteredPrs : filteredPrs.slice(0, 6)
 
   const getMissionBadge = (pr: PullRequestRecord) => {
     if (pr.merged) {
-      return {
-        text: 'MISSION COMPLETE',
-        color: '#50E3D1',
-        Icon: CheckCircle2,
-      }
+      return { text: 'MISSION COMPLETE', color: '#50E3D1', Icon: CheckCircle2 }
     }
     if (pr.state === 'open') {
-      return {
-        text: 'ACTIVE MISSION',
-        color: '#FFAC60',
-        Icon: Clock,
-      }
+      return { text: 'ACTIVE MISSION', color: '#FFAC60', Icon: Clock }
     }
-    return {
-      text: 'CLOSED — NOT MERGED',
-      color: '#FF72B6',
-      Icon: XCircle,
-    }
+    return { text: 'CLOSED — NOT MERGED', color: '#FF72B6', Icon: XCircle }
   }
 
   return (
     <section
       id="section-contributions"
       aria-labelledby="heading-contributions"
-      className="relative border-b border-white/10 bg-gradient-to-b from-[#171229] via-[#151020] to-[#19132b] py-16 lg:py-24"
+      className="scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        {/* Independent Academic Section Header */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+        {/* Header */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#50E3D1]/45 bg-[#50E3D1]/15 px-3 py-1 text-[11px] font-extrabold tracking-[0.22em] text-[#50E3D1] uppercase">
-                LOCATION 03 · MISSION HEADQUARTERS · 3.0 / 10 MARKS
-              </span>
-              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-[#FFF4E6]/80">
-                Dedicated Open-Source Section (Separate from Personal Projects)
-              </span>
-            </div>
-
+            <p className="text-xs font-bold tracking-[0.26em] text-[#50E3D1] uppercase">
+              MISSION HEADQUARTERS · DEDICATED OPEN-SOURCE ARCHIVE
+            </p>
             <h2
               id="heading-contributions"
-              className="mt-3 font-display text-4xl tracking-wide text-[#FFF4E6] sm:text-6xl"
+              className="mt-1 font-display text-4xl tracking-wide text-[#FFF4E6] sm:text-6xl"
             >
               S&amp;AI OPEN-SOURCE CONTRIBUTIONS
             </h2>
             <p className="mt-1 font-condensed text-xl tracking-[0.16em] text-[#FFAC60] sm:text-2xl">
-              30 DAYS OF REACT · REPOSITORY: {SAI_REPO.fullName}
+              {SAI_REPO.fullName} · AUTHOR @{SAI_REPO.author}
             </p>
           </div>
 
@@ -151,10 +178,10 @@ export const ContributionDashboard: React.FC = () => {
               type="button"
               onClick={refreshFromGitHub}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#50E3D1]/45 bg-[#50E3D1]/15 px-4 py-2 text-xs font-bold text-[#50E3D1] transition hover:bg-[#50E3D1]/25 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#50E3D1]/45 bg-[#50E3D1]/12 px-4 py-2 text-xs font-bold text-[#50E3D1] transition hover:bg-[#50E3D1]/20 disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              {loading ? 'Verifying...' : 'Re-Verify via GitHub API'}
+              {loading ? 'Revalidating...' : 'Revalidate GitHub'}
             </button>
             <a
               href={SAI_REPO.authorFilteredUrl}
@@ -162,186 +189,77 @@ export const ContributionDashboard: React.FC = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-[#FFF4E6] px-4 py-2 text-xs font-extrabold text-[#151020] transition hover:bg-[#50E3D1]"
             >
-              View Author PRs on GitHub
+              Verify on GitHub
               <ArrowUpRight className="h-4 w-4" />
             </a>
             <button
               type="button"
               onClick={() => navigateToSection('city-map')}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-[#FFF4E6] transition hover:border-[#50E3D1]"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#d5c7df] hover:text-[#FFF4E6]"
             >
               <Compass className="h-3.5 w-3.5 text-[#50E3D1]" />
-              Return to Map
+              Map
             </button>
           </div>
         </div>
 
-        {/* Live Verification Banner */}
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#252044]/65 px-5 py-3.5 text-xs">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#50E3D1]" />
-            <span className="text-[#FFF4E6]">
-              <strong>Query:</strong>{' '}
-              <code className="rounded bg-[#151020] px-2 py-0.5 text-[#50E3D1]">
-                {SAI_REPO.searchQuery}
-              </code>{' '}
-              · {statusMessage}
-            </span>
+        {/* Clean Top-Level Summary Strip */}
+        <div className="grid gap-4 rounded-3xl bg-[#1b142d] p-6 ring-1 ring-white/10 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-[#d5c7df] uppercase">
+              Total PRs
+            </div>
+            <div className="mt-1 font-display text-4xl text-[#FFF4E6]">{stats.total}</div>
           </div>
-          <div className="flex items-center gap-3 text-[#d5c7df]">
-            <span className="rounded-md border border-white/10 bg-[#151020] px-2 py-0.5 font-semibold uppercase">
-              Source: {source === 'live' ? 'Live GitHub REST API' : 'Verified Snapshot Fallback'}
-            </span>
-            <span>
-              Last Verified:{' '}
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-[#FFAC60] uppercase">
+              Open (Active)
+            </div>
+            <div className="mt-1 font-display text-4xl text-[#FFAC60]">{stats.open}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-[#50E3D1] uppercase">
+              Merged
+            </div>
+            <div className="mt-1 font-display text-4xl text-[#50E3D1]">{stats.merged}</div>
+          </div>
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-[#FF72B6] uppercase">
+              Closed-Unmerged
+            </div>
+            <div className="mt-1 font-display text-4xl text-[#FF72B6]">{stats.closedUnmerged}</div>
+          </div>
+          <div className="flex flex-col justify-center border-t border-white/10 pt-3 text-xs lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+            <div className="flex items-center gap-1.5 font-bold text-[#50E3D1]">
+              <ShieldCheck className="h-4 w-4" />
+              {source === 'live' ? 'Live GitHub Verified' : 'Snapshot Fallback'}
+            </div>
+            <div className="mt-1 text-[#d5c7df]">
+              Verified:{' '}
               {new Date(lastUpdated).toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',
               })}
-            </span>
+            </div>
+            <div className="mt-0.5 line-clamp-2 text-[11px] text-[#d5c7df]/80">{statusMessage}</div>
           </div>
         </div>
 
-        {/* KPI Mission Metrics */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/12 bg-[#1e1736]/80 p-5">
-            <div className="text-[11px] font-bold tracking-widest text-[#d5c7df] uppercase">
-              Total Pull Requests
-            </div>
-            <div className="mt-2 font-display text-4xl text-[#FFF4E6]">{stats.total}</div>
-            <div className="mt-1 text-xs text-[#d5c7df]">Authored by @{SAI_REPO.author}</div>
+        {/* Chronological Timeline Strip */}
+        <div className="mt-6 grid gap-4 rounded-2xl bg-[#181228] p-5 text-xs md:grid-cols-3">
+          <div className="border-l-2 border-[#50E3D1] pl-3">
+            <strong className="text-[#50E3D1]">Nov 17, 2026</strong> — Kickoff PR #86 (Day 19 Cat-Gallery reference comparison lab).
           </div>
-
-          <div className="rounded-2xl border border-[#50E3D1]/35 bg-[#50E3D1]/10 p-5">
-            <div className="text-[11px] font-bold tracking-widest text-[#50E3D1] uppercase">
-              Merged PRs · MISSION COMPLETE
-            </div>
-            <div className="mt-2 font-display text-4xl text-[#50E3D1]">{stats.merged}</div>
-            <div className="mt-1 text-xs text-[#FFF4E6]/80">
-              {stats.merged === 0
-                ? '0 merged yet — open PRs are never mislabeled as merged'
-                : 'Verified merged into upstream'}
-            </div>
+          <div className="border-l-2 border-[#FFAC60] pl-3">
+            <strong className="text-[#FFAC60]">Nov 18, 2026</strong> — Core sprint PRs #87–#101 across Days 2, 3, 10, 14, 21 &amp; 30 with Playwright checks.
           </div>
-
-          <div className="rounded-2xl border border-[#FFAC60]/35 bg-[#FFAC60]/10 p-5">
-            <div className="text-[11px] font-bold tracking-widest text-[#FFAC60] uppercase">
-              Open PRs · ACTIVE MISSION
-            </div>
-            <div className="mt-2 font-display text-4xl text-[#FFAC60]">{stats.open}</div>
-            <div className="mt-1 text-xs text-[#FFF4E6]/80">
-              Awaiting maintainer review in upstream repo
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#FF72B6]/35 bg-[#FF72B6]/10 p-5">
-            <div className="text-[11px] font-bold tracking-widest text-[#FF72B6] uppercase">
-              Closed — Not Merged
-            </div>
-            <div className="mt-2 font-display text-4xl text-[#FF72B6]">{stats.closedUnmerged}</div>
-            <div className="mt-1 text-xs text-[#FFF4E6]/80">
-              Superseded/closed iterations tracked transparently
-            </div>
+          <div className="border-l-2 border-[#FF72B6] pl-3">
+            <strong className="text-[#FF72B6]">Nov 21, 2026</strong> — PR #105 (Day 26 ThemeContext nested consumers &amp; subtree isolation).
           </div>
         </div>
 
-        {/* Activity Graph + Curriculum Coverage Timeline */}
-        <div className="mt-7 grid gap-6 lg:grid-cols-12">
-          <div className="rounded-3xl border border-white/12 bg-[#1e1736]/80 p-6 lg:col-span-7">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold tracking-[0.2em] text-[#50E3D1] uppercase">
-                  CONTRIBUTION ACTIVITY GRAPH
-                </p>
-                <h3 className="font-heading text-base font-bold text-[#FFF4E6]">
-                  Pull Requests by 30-Days-Of-React Module
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 text-[11px]">
-                <span className="inline-flex items-center gap-1 text-[#FFAC60]">
-                  <span className="h-2 w-2 rounded-full bg-[#FFAC60]" /> Open
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#FF72B6]">
-                  <span className="h-2 w-2 rounded-full bg-[#FF72B6]" /> Closed-Unmerged
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#50E3D1]">
-                  <span className="h-2 w-2 rounded-full bg-[#50E3D1]" /> Merged
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {dayDistribution.map((item) => {
-                const totalForDay = item.open + item.closed + item.merged
-                return (
-                  <div key={item.day} className="grid grid-cols-12 items-center gap-3 text-xs">
-                    <div className="col-span-3 font-semibold text-[#FFF4E6] sm:col-span-2">
-                      {item.day}
-                    </div>
-                    <div className="col-span-7 flex h-5 overflow-hidden rounded-full bg-[#151020] p-0.5 sm:col-span-8">
-                      {item.merged > 0 && (
-                        <div
-                          className="h-full rounded-l-full bg-[#50E3D1]"
-                          style={{ width: `${(item.merged / 5) * 100}%` }}
-                          title={`${item.merged} Merged`}
-                        />
-                      )}
-                      {item.open > 0 && (
-                        <div
-                          className="h-full bg-[#FFAC60]"
-                          style={{ width: `${(item.open / 5) * 100}%` }}
-                          title={`${item.open} Open`}
-                        />
-                      )}
-                      {item.closed > 0 && (
-                        <div
-                          className="h-full rounded-r-full bg-[#FF72B6]"
-                          style={{ width: `${(item.closed / 5) * 100}%` }}
-                          title={`${item.closed} Closed-Unmerged`}
-                        />
-                      )}
-                    </div>
-                    <div className="col-span-2 text-right font-mono text-[#d5c7df]">
-                      {totalForDay} PR{totalForDay > 1 ? 's' : ''}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-white/12 bg-[#1e1736]/80 p-6 lg:col-span-5">
-            <p className="text-[11px] font-bold tracking-[0.2em] text-[#FFAC60] uppercase">
-              CONTRIBUTION TIMELINE
-            </p>
-            <h3 className="font-heading text-base font-bold text-[#FFF4E6]">
-              Actual Submission Chronology
-            </h3>
-            <div className="mt-4 space-y-3.5 text-xs">
-              <div className="border-l-2 border-[#50E3D1] pl-3.5">
-                <div className="font-bold text-[#50E3D1]">Nov 17, 2026 · Kickoff</div>
-                <p className="mt-0.5 text-[#d5c7df]">
-                  Submitted PR #86 (Day 19 R19-T041 Cat-Gallery Filtering with Playwright reference comparison).
-                </p>
-              </div>
-              <div className="border-l-2 border-[#FFAC60] pl-3.5">
-                <div className="font-bold text-[#FFAC60]">Nov 18, 2026 · Core Applied Labs Sprint</div>
-                <p className="mt-0.5 text-[#d5c7df]">
-                  Submitted Day 2, Day 3, Day 10, Day 14, Day 21, and Day 30 React labs (PRs #87–#101) with deterministic fixtures and automated Playwright checks.
-                </p>
-              </div>
-              <div className="border-l-2 border-[#FF72B6] pl-3.5">
-                <div className="font-bold text-[#FF72B6]">Nov 21, 2026 · React Context Isolation</div>
-                <p className="mt-0.5 text-[#d5c7df]">
-                  Submitted PR #105 (Day 26 R19-T047 Theme Context with nested consumers and independent provider subtree isolation).
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Search & Status Filters */}
+        {/* Immediate Search & Status Filters */}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#d5c7df]" />
@@ -349,9 +267,9 @@ export const ContributionDashboard: React.FC = () => {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search PR #, Day, lab ID, or React concept..."
+              placeholder="Search PR #, Day, lab ID, or concept..."
               aria-label="Search S&AI pull requests"
-              className="w-full rounded-xl border border-white/15 bg-[#1e1736] py-2.5 pr-4 pl-10 text-xs text-[#FFF4E6] placeholder:text-[#d5c7df]/60 focus:border-[#50E3D1] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#1b142d] py-2.5 pr-4 pl-10 text-xs text-[#FFF4E6] placeholder:text-[#d5c7df]/60 focus:border-[#50E3D1] focus:outline-none"
             />
           </div>
 
@@ -368,10 +286,10 @@ export const ContributionDashboard: React.FC = () => {
                 key={key}
                 type="button"
                 onClick={() => setStatusFilter(key)}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
                   statusFilter === key
-                    ? 'border-[#50E3D1] bg-[#50E3D1] text-[#151020]'
-                    : 'border-white/15 bg-[#1e1736] text-[#d5c7df] hover:border-white/30'
+                    ? 'bg-[#50E3D1] text-[#151020]'
+                    : 'bg-[#1b142d] text-[#d5c7df] ring-1 ring-white/12 hover:ring-white/30'
                 }`}
               >
                 {label}
@@ -380,27 +298,27 @@ export const ContributionDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Pull Request Cards Grid */}
-        {filteredPrs.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-white/12 bg-[#1e1736]/70 p-8 text-center">
+        {/* PR Archive Grid */}
+        {visiblePrs.length === 0 ? (
+          <div className="mt-6 rounded-2xl bg-[#1b142d] p-8 text-center">
             <p className="font-heading text-base font-bold text-[#FFF4E6]">
               No pull requests match the selected filter.
             </p>
             <p className="mt-1 text-xs text-[#d5c7df]">
               {statusFilter === 'merged'
                 ? 'Currently 0 PRs are merged upstream — active submissions remain open under review.'
-                : 'Try clearing the search query or selecting All.'}
+                : 'Clear the search query or switch back to All.'}
             </p>
           </div>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {filteredPrs.map((pr) => {
+            {visiblePrs.map((pr) => {
               const badge = getMissionBadge(pr)
               const BadgeIcon = badge.Icon
               return (
                 <article
                   key={pr.number}
-                  className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/12 bg-[#1e1736]/85 p-5 transition hover:border-white/25"
+                  className="flex min-w-0 flex-col justify-between rounded-2xl bg-[#1b142d]/90 p-5 ring-1 ring-white/10 transition hover:ring-white/25"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -408,7 +326,7 @@ export const ContributionDashboard: React.FC = () => {
                         <span className="inline-flex items-center gap-1 rounded-md bg-[#151020] px-2 py-0.5 font-mono text-xs font-bold text-[#FFF4E6]">
                           <GitPullRequest className="h-3.5 w-3.5 text-[#50E3D1]" />#{pr.number}
                         </span>
-                        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-[#50E3D1]">
+                        <span className="text-[11px] font-semibold text-[#50E3D1]">
                           {pr.dayLabel} · {pr.labId}
                         </span>
                       </div>
@@ -430,17 +348,6 @@ export const ContributionDashboard: React.FC = () => {
                     </h3>
 
                     <p className="mt-2 text-xs leading-relaxed text-[#d5c7df]">{pr.summary}</p>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {pr.reactConcepts.slice(0, 4).map((concept) => (
-                        <span
-                          key={concept}
-                          className="rounded-md border border-white/10 bg-[#151020]/80 px-2 py-0.5 text-[10px] font-medium text-[#FFF4E6]/85"
-                        >
-                          {concept}
-                        </span>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#d5c7df]">
@@ -450,14 +357,13 @@ export const ContributionDashboard: React.FC = () => {
                         day: 'numeric',
                         year: 'numeric',
                       })}
-                      {pr.changedFiles > 0 ? ` · ${pr.changedFiles} files` : ''}
                     </span>
 
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedPr(pr)}
-                        className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#FFF4E6] transition hover:border-[#50E3D1] hover:text-[#50E3D1]"
+                        className="rounded-lg bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#FFF4E6] hover:text-[#50E3D1]"
                       >
                         Inspect PR
                       </button>
@@ -475,6 +381,29 @@ export const ContributionDashboard: React.FC = () => {
                 </article>
               )
             })}
+          </div>
+        )}
+
+        {/* View All / Collapse Toggle */}
+        {!isFiltering && filteredPrs.length > 6 && (
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#50E3D1]/45 bg-[#50E3D1]/12 px-5 py-2.5 text-xs font-extrabold tracking-wider text-[#50E3D1] transition hover:bg-[#50E3D1]/20"
+            >
+              {showAll ? (
+                <>
+                  Show Compact Archive (Top 6)
+                  <ChevronUp className="h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  View All {filteredPrs.length} Contributions
+                  <ChevronDown className="h-4 w-4" />
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>

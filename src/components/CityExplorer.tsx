@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext'
 export const CityExplorer: React.FC = () => {
   const { explorerOpen, setExplorerOpen, navigateToSection, visitedLocations } = useApp()
 
-  const [pos, setPos] = useState({ x: 465, y: 245 })
+  const [pos, setPos] = useState({ x: 525, y: 295 })
   const [heading, setHeading] = useState(0)
   const [targetId, setTargetId] = useState<CityLocation['id']>('contributions')
 
@@ -30,8 +30,8 @@ export const CityExplorer: React.FC = () => {
 
   const moveBy = (dx: number, dy: number) => {
     setPos((prev) => ({
-      x: Math.max(85, Math.min(835, prev.x + dx)),
-      y: Math.max(85, Math.min(415, prev.y + dy)),
+      x: Math.max(70, Math.min(930, prev.x + dx)),
+      y: Math.max(70, Math.min(500, prev.y + dy)),
     }))
     if (dx !== 0 || dy !== 0) {
       setHeading(Math.round((Math.atan2(dy, dx) * 180) / Math.PI))
@@ -41,7 +41,7 @@ export const CityExplorer: React.FC = () => {
   useEffect(() => {
     if (!explorerOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
-      const step = 18
+      const step = 20
       if (e.key === 'Escape') {
         setExplorerOpen(false)
         return
@@ -66,7 +66,7 @@ export const CityExplorer: React.FC = () => {
 
   if (!explorerOpen) return null
 
-  const insideZone = nearestLoc && nearestLoc.dist < 42 ? nearestLoc.loc : null
+  const insideZone = nearestLoc && nearestLoc.dist < 46 ? nearestLoc.loc : null
 
   return (
     <div
@@ -75,14 +75,13 @@ export const CityExplorer: React.FC = () => {
       aria-label="N-City Interactive Explorer"
       className="fixed inset-0 z-50 flex flex-col bg-[#0e0a18]/95 p-3 backdrop-blur-md sm:p-6"
     >
-      {/* Top Bar */}
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#1b142d] px-4 py-3">
         <div>
           <p className="text-[10px] font-bold tracking-[0.24em] text-[#50E3D1] uppercase">
             OPTIONAL EXPLORATION MODE · N-CITY
           </p>
           <h2 className="font-display text-xl tracking-wide text-[#FFF4E6] sm:text-2xl">
-            CRUISE TO ANY PORTFOLIO DISTRICT
+            CRUISE ACROSS N-CITY ISLANDS
           </h2>
         </div>
 
@@ -96,37 +95,24 @@ export const CityExplorer: React.FC = () => {
         </button>
       </div>
 
-      {/* Interactive Map Stage */}
       <div className="relative mx-auto mt-3 flex w-full max-w-6xl flex-1 flex-col gap-3 lg:flex-row">
-        <div className="relative flex-1 overflow-hidden rounded-2xl border border-white/15 bg-[#141732]">
-          <svg viewBox="0 0 920 480" className="h-full w-full">
-            <rect width="920" height="480" fill="#12162f" />
-            <path
-              d="M75 215 Q120 110 265 95 Q420 75 595 110 Q745 135 835 210 Q865 295 775 375 Q660 445 505 420 Q365 400 225 360 Q95 315 75 215 Z"
-              fill="#241b3f"
-              stroke="#FFAC60"
-              strokeOpacity="0.4"
-              strokeWidth="3"
-            />
-            <path
-              d="M165 215 L355 145 L560 185 L745 260 L645 385 L430 345 L165 215"
-              fill="none"
-              stroke="#3b2e61"
-              strokeWidth="14"
-            />
-
-            {/* Animated GPS Route Guidance */}
+        <div className="relative flex-1 overflow-hidden rounded-2xl border border-white/15 bg-[#12162e]">
+          <img
+            src="/assets/art/ncity-map-1600.jpg"
+            alt="N-City Island Map"
+            className="h-full w-full object-cover opacity-90"
+          />
+          <svg viewBox="0 0 1000 562" className="absolute inset-0 h-full w-full">
             <line
               x1={pos.x}
               y1={pos.y}
               x2={targetLoc.coordinates.x}
               y2={targetLoc.coordinates.y}
               stroke={targetLoc.accent}
-              strokeWidth="3"
+              strokeWidth="3.5"
               strokeDasharray="8 6"
             />
 
-            {/* Destination Markers */}
             {CITY_LOCATIONS.map((loc) => {
               const isSelected = loc.id === targetId
               return (
@@ -140,18 +126,27 @@ export const CityExplorer: React.FC = () => {
                   }}
                 >
                   <circle
-                    r={isSelected ? 26 : 19}
+                    r={isSelected ? 26 : 18}
                     fill={loc.accent}
-                    fillOpacity="0.18"
+                    fillOpacity="0.22"
                     stroke={loc.accent}
-                    strokeWidth="2"
+                    strokeWidth="2.5"
                   />
                   <circle r="7" fill={loc.accent} />
+                  <rect
+                    x="-62"
+                    y="19"
+                    width="124"
+                    height="18"
+                    rx="5"
+                    fill="#151020"
+                    fillOpacity="0.9"
+                  />
                   <text
-                    y="30"
+                    y="31"
                     textAnchor="middle"
                     fill="#FFF4E6"
-                    fontSize="10"
+                    fontSize="9.5"
                     fontWeight="700"
                   >
                     {loc.navLabel}
@@ -162,17 +157,16 @@ export const CityExplorer: React.FC = () => {
 
             {/* Stylized Cruiser Marker */}
             <g transform={`translate(${pos.x}, ${pos.y}) rotate(${heading})`}>
-              <circle r="15" fill="#50E3D1" fillOpacity="0.2" />
+              <circle r="16" fill="#50E3D1" fillOpacity="0.25" />
               <polygon
-                points="14,0 -10,-8 -6,0 -10,8"
+                points="15,0 -11,-9 -7,0 -11,9"
                 fill="#FF72B6"
                 stroke="#FFF4E6"
-                strokeWidth="1.5"
+                strokeWidth="2"
               />
             </g>
           </svg>
 
-          {/* Mini-map & Arrival Prompt */}
           {insideZone && (
             <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#50E3D1]/60 bg-[#151020]/95 p-4 shadow-xl sm:right-auto sm:max-w-md">
               <div>
@@ -188,7 +182,7 @@ export const CityExplorer: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setExplorerOpen(false)
-                  navigateToSection(insideZone.id)
+                  navigateToSection(insideZone.id, { withCameraCue: true })
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#50E3D1] px-4 py-2.5 text-xs font-extrabold text-[#151020]"
               >
@@ -199,7 +193,6 @@ export const CityExplorer: React.FC = () => {
           )}
         </div>
 
-        {/* Right Controls & Instant Destination Selector */}
         <div className="flex w-full flex-col justify-between gap-4 rounded-2xl border border-white/15 bg-[#1b142d] p-4 lg:w-80">
           <div>
             <p className="text-[11px] font-bold tracking-widest text-[#FFAC60] uppercase">
@@ -210,7 +203,7 @@ export const CityExplorer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => moveBy(0, -24)}
-                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6] active:bg-[#50E3D1]/30"
+                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6]"
                 aria-label="Move North"
               >
                 <ArrowUp className="h-5 w-5" />
@@ -219,7 +212,7 @@ export const CityExplorer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => moveBy(-24, 0)}
-                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6] active:bg-[#50E3D1]/30"
+                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6]"
                 aria-label="Move West"
               >
                 <ArrowLeft className="h-5 w-5" />
@@ -227,7 +220,7 @@ export const CityExplorer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => moveBy(0, 24)}
-                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6] active:bg-[#50E3D1]/30"
+                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6]"
                 aria-label="Move South"
               >
                 <ArrowDown className="h-5 w-5" />
@@ -235,7 +228,7 @@ export const CityExplorer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => moveBy(24, 0)}
-                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6] active:bg-[#50E3D1]/30"
+                className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#FFF4E6]"
                 aria-label="Move East"
               >
                 <ArrowRight className="h-5 w-5" />

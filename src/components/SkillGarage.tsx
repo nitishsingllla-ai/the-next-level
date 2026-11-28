@@ -3,18 +3,18 @@ import { Briefcase, Code2, Compass, Cpu, Wrench } from 'lucide-react'
 import { SKILLS_DATA, type SkillItem } from '../data/portfolioData'
 import { useApp } from '../context/AppContext'
 
-const CATEGORIES: SkillItem['category'][] = [
-  'PROGRAMMING',
-  'DEVELOPMENT',
-  'BUSINESS & ENTREPRENEURSHIP',
+const CATEGORIES: Array<{ id: SkillItem['category']; label: string }> = [
+  { id: 'PROGRAMMING', label: 'Programming' },
+  { id: 'DEVELOPMENT', label: 'Development' },
+  { id: 'BUSINESS & ENTREPRENEURSHIP', label: 'Entrepreneurship & Business' },
 ]
 
 const PROJECT_NODES = [
-  { id: 'UrbanPulse AI', y: 55, color: '#FFAC60' },
-  { id: 'SpringSage', y: 125, color: '#50E3D1' },
-  { id: 'NEBULA LAB', y: 195, color: '#9254DE' },
-  { id: 'NEURALVERSE', y: 265, color: '#FF72B6' },
-  { id: 'S&AI 30-Days-Of-React', y: 335, color: '#FFF4E6' },
+  { id: 'UrbanPulse AI', y: 52, color: '#FFAC60' },
+  { id: 'SpringSage', y: 120, color: '#50E3D1' },
+  { id: 'NEBULA LAB', y: 188, color: '#C79DFF' },
+  { id: 'NEURALVERSE', y: 256, color: '#FF72B6' },
+  { id: 'S&AI 30-Days-Of-React', y: 324, color: '#FFF4E6' },
 ]
 
 export const SkillGarage: React.FC = () => {
@@ -36,14 +36,14 @@ export const SkillGarage: React.FC = () => {
     <section
       id="section-skills"
       aria-labelledby="heading-skills"
-      className="relative border-b border-white/10 bg-[#151020] py-16 lg:py-24"
+      className="scroll-mt-20 border-b border-white/10 bg-[#171226] py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Header */}
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] text-[#FFAC60] uppercase">
-              LOCATION 02 · THE TECHNOLOGY GARAGE · 1.5 MARKS
+              SKILL GARAGE · INTERACTIVE WORKSHOP
             </p>
             <h2
               id="heading-skills"
@@ -51,38 +51,30 @@ export const SkillGarage: React.FC = () => {
             >
               SKILLS &amp; CAPABILITIES
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-[#d5c7df]">
-              Select any capability module below to inspect how technical engineering and entrepreneurial thinking power real projects—presented clearly without arbitrary proficiency percentages.
-            </p>
           </div>
 
           <button
             type="button"
             onClick={() => navigateToSection('city-map')}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-[#FFF4E6] transition hover:border-[#50E3D1] hover:text-[#50E3D1]"
+            className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#d5c7df] hover:text-[#50E3D1]"
           >
             <Compass className="h-3.5 w-3.5 text-[#50E3D1]" />
-            Return to Map
+            Back to Map
           </button>
         </div>
 
-        {/* 3 Organized Skill Category Columns */}
-        <div className="grid gap-5 md:grid-cols-3">
-          {CATEGORIES.map((category) => {
-            const items = SKILLS_DATA.filter((s) => s.category === category)
+        {/* Compact Workshop Selector Row */}
+        <div className="grid gap-6 md:grid-cols-3">
+          {CATEGORIES.map((cat) => {
+            const items = SKILLS_DATA.filter((s) => s.category === cat.id)
             return (
-              <div
-                key={category}
-                className="rounded-3xl border border-white/12 bg-[#1e1736]/75 p-5"
-              >
-                <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
-                  {categoryIcon(category)}
-                  <h3 className="font-condensed text-xl tracking-wider text-[#FFF4E6]">
-                    {category}
-                  </h3>
+              <div key={cat.id} className="space-y-2.5">
+                <div className="flex items-center gap-2 pb-1 text-xs font-bold tracking-widest text-[#FFF4E6]/80 uppercase">
+                  {categoryIcon(cat.id)}
+                  <span>{cat.label}</span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {items.map((skill) => {
                     const active = skill.id === selectedSkill.id
                     return (
@@ -90,33 +82,24 @@ export const SkillGarage: React.FC = () => {
                         key={skill.id}
                         type="button"
                         onClick={() => setSelectedSkillId(skill.id)}
-                        className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition duration-150 ${
                           active
-                            ? 'bg-[#252044] shadow-lg'
-                            : 'border-white/10 bg-[#151020]/70 hover:border-white/25'
+                            ? 'bg-[#252044] text-[#FFF4E6] ring-1'
+                            : 'bg-[#151020]/70 text-[#d5c7df] hover:bg-[#1e1736]'
                         }`}
-                        style={{
-                          borderColor: active ? skill.accent : undefined,
-                          boxShadow: active ? `0 0 24px ${skill.accent}22` : undefined,
-                        }}
+                        style={
+                          active
+                            ? ({ '--tw-ring-color': skill.accent } as React.CSSProperties)
+                            : undefined
+                        }
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-heading text-sm font-bold text-[#FFF4E6]">
-                            {skill.name}
-                          </span>
-                          <span
-                            className="shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-bold uppercase"
-                            style={{
-                              backgroundColor: `${skill.accent}20`,
-                              color: skill.accent,
-                            }}
-                          >
-                            {skill.connectedProjects.length} Links
-                          </span>
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-xs text-[#d5c7df]">
-                          {skill.description}
-                        </p>
+                        <span className="font-heading text-sm font-bold">{skill.name}</span>
+                        <span
+                          className="shrink-0 whitespace-nowrap text-[11px] font-bold"
+                          style={{ color: skill.accent }}
+                        >
+                          {skill.connectedProjects.length} projects
+                        </span>
                       </button>
                     )
                   })}
@@ -126,163 +109,121 @@ export const SkillGarage: React.FC = () => {
           })}
         </div>
 
-        {/* Assembled Technology Module + Live Skill Connection Graph */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-12">
-          {/* Assembled Module Inspector */}
-          <div
-            className="rounded-3xl border bg-[#252044]/75 p-6 transition-all duration-300 lg:col-span-6"
-            style={{ borderColor: `${selectedSkill.accent}66` }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Asymmetric Workbench: Assembled Skill Module + Clean SVG Graph */}
+        <div className="mt-10 grid items-stretch gap-8 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-3xl bg-[#151020]/85 p-7 ring-1 ring-white/10 lg:col-span-6">
+            <div>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tracking-widest uppercase"
-                style={{
-                  backgroundColor: `${selectedSkill.accent}22`,
-                  color: selectedSkill.accent,
-                }}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest uppercase"
+                style={{ color: selectedSkill.accent }}
               >
                 <Wrench className="h-3.5 w-3.5" />
-                MODULE ASSEMBLED · {selectedSkill.category}
+                WORKSHOP MODULE · {selectedSkill.category}
               </span>
+              <h3 className="mt-2 font-display text-3xl tracking-wide text-[#FFF4E6]">
+                {selectedSkill.name.toUpperCase()}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#FFF4E6]/90">
+                {selectedSkill.description}
+              </p>
+
+              <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                <div>
+                  <h4 className="text-[11px] font-bold tracking-widest text-[#50E3D1] uppercase">
+                    Practical Applications
+                  </h4>
+                  <ul className="mt-2 space-y-2 text-xs text-[#d5c7df]">
+                    {selectedSkill.applications.map((app) => (
+                      <li key={app} className="flex items-start gap-2">
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: selectedSkill.accent }}
+                        />
+                        <span>{app}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="text-[11px] font-bold tracking-widest text-[#FFAC60] uppercase">
+                    Tools &amp; Concepts
+                  </h4>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {selectedSkill.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-lg bg-white/5 px-2.5 py-1 text-xs font-medium text-[#FFF4E6]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <h3 className="mt-4 font-display text-3xl tracking-wide text-[#FFF4E6]">
-              {selectedSkill.name.toUpperCase()}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#FFF4E6]/90">
-              {selectedSkill.description}
-            </p>
-
-            <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              <div>
-                <h4 className="text-[11px] font-bold tracking-[0.2em] text-[#50E3D1] uppercase">
-                  Practical Applications
-                </h4>
-                <ul className="mt-2 space-y-2 text-xs text-[#d5c7df]">
-                  {selectedSkill.applications.map((app) => (
-                    <li key={app} className="flex items-start gap-2">
-                      <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: selectedSkill.accent }}
-                      />
-                      <span>{app}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-[11px] font-bold tracking-[0.2em] text-[#FFAC60] uppercase">
-                  Technologies &amp; Practices
-                </h4>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {selectedSkill.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-lg border border-white/15 bg-[#151020]/75 px-2.5 py-1 text-xs font-medium text-[#FFF4E6]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-
-                <h4 className="mt-4 text-[11px] font-bold tracking-[0.2em] text-[#FF72B6] uppercase">
-                  Applied In
-                </h4>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {selectedSkill.connectedProjects.map((proj) => (
-                    <span
-                      key={proj}
-                      className="rounded-lg border px-2.5 py-1 text-xs font-bold"
-                      style={{
-                        borderColor: `${selectedSkill.accent}55`,
-                        backgroundColor: `${selectedSkill.accent}18`,
-                        color: '#FFF4E6',
-                      }}
-                    >
-                      {proj}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            <div className="mt-6 border-t border-white/10 pt-4">
+              <span className="text-[11px] font-bold tracking-widest text-[#FF72B6] uppercase">
+                Connected Builds:{' '}
+              </span>
+              <span className="text-xs font-semibold text-[#FFF4E6]">
+                {selectedSkill.connectedProjects.join(' · ')}
+              </span>
             </div>
           </div>
 
-          {/* Interactive Skill-to-Project Connection Graph */}
-          <div className="rounded-3xl border border-white/12 bg-[#1b142d] p-6 lg:col-span-6">
+          {/* Crisp Lightweight SVG Connection Matrix (Zero heavy SVG filters) */}
+          <div className="rounded-3xl bg-[#151020]/85 p-6 ring-1 ring-white/10 lg:col-span-6">
             <div className="mb-3 flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold tracking-[0.22em] text-[#50E3D1] uppercase">
-                  SKILL CONNECTION GRAPH
-                </p>
-                <h3 className="font-heading text-base font-bold text-[#FFF4E6]">
-                  How {selectedSkill.name} Connects to Real Work
-                </h3>
-              </div>
-              <span className="text-[11px] text-[#d5c7df]">Click skills on the left</span>
+              <h3 className="font-heading text-sm font-bold text-[#FFF4E6]">
+                Skill-to-Project Connections ({selectedSkill.name})
+              </h3>
+              <span className="text-[11px] text-[#50E3D1]">No synthetic % scores</span>
             </div>
 
             <svg
-              viewBox="0 0 600 390"
+              viewBox="0 0 600 375"
               className="w-full"
               role="img"
               aria-label="Interactive skill to project connection graph"
             >
-              <defs>
-                <filter id="energy-glow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="3" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
-              {/* Edges between all skills (left) and projects (right) */}
               {SKILLS_DATA.map((skill, sIdx) => {
-                const sy = 36 + sIdx * 44
+                const sy = 34 + sIdx * 43
                 const isSelected = skill.id === selectedSkill.id
                 return PROJECT_NODES.map((proj) => {
-                  const connected = skill.connectedProjects.includes(proj.id)
-                  if (!connected) return null
-                  const pathD = `M 195 ${sy} C 310 ${sy}, 300 ${proj.y}, 405 ${proj.y}`
+                  if (!skill.connectedProjects.includes(proj.id)) return null
+                  const pathD = `M 196 ${sy} C 305 ${sy}, 305 ${proj.y}, 404 ${proj.y}`
                   return (
-                    <g key={`${skill.id}-${proj.id}`}>
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke={isSelected ? skill.accent : '#ffffff'}
-                        strokeOpacity={isSelected ? 0.9 : 0.08}
-                        strokeWidth={isSelected ? 2.8 : 1}
-                        filter={isSelected ? 'url(#energy-glow)' : undefined}
-                      />
-                      {isSelected && (
-                        <circle r="4" fill="#FFF4E6">
-                          <animateMotion dur="2s" repeatCount="indefinite" path={pathD} />
-                        </circle>
-                      )}
-                    </g>
+                    <path
+                      key={`${skill.id}-${proj.id}`}
+                      d={pathD}
+                      fill="none"
+                      stroke={isSelected ? skill.accent : '#ffffff'}
+                      strokeOpacity={isSelected ? 0.92 : 0.07}
+                      strokeWidth={isSelected ? 2.5 : 1}
+                      className="transition-all duration-300"
+                    />
                   )
                 })
               })}
 
-              {/* Left Skill Nodes */}
               {SKILLS_DATA.map((skill, idx) => {
-                const y = 36 + idx * 44
+                const y = 34 + idx * 43
                 const active = skill.id === selectedSkill.id
                 return (
                   <g
                     key={skill.id}
-                    transform={`translate(12, ${y - 14})`}
+                    transform={`translate(10, ${y - 14})`}
                     className="cursor-pointer"
                     onClick={() => setSelectedSkillId(skill.id)}
                   >
                     <rect
-                      width="183"
+                      width="186"
                       height="28"
                       rx="8"
-                      fill={active ? '#252044' : '#151020'}
-                      stroke={active ? skill.accent : 'rgba(255,255,255,0.16)'}
+                      fill={active ? '#252044' : '#1b142d'}
+                      stroke={active ? skill.accent : 'rgba(255,255,255,0.12)'}
                       strokeWidth={active ? 2 : 1}
                     />
                     <text
@@ -298,18 +239,17 @@ export const SkillGarage: React.FC = () => {
                 )
               })}
 
-              {/* Right Project Nodes */}
               {PROJECT_NODES.map((proj) => {
                 const isHighlighted = selectedSkill.connectedProjects.includes(proj.id)
                 return (
-                  <g key={proj.id} transform={`translate(405, ${proj.y - 18})`}>
+                  <g key={proj.id} transform={`translate(404, ${proj.y - 18})`}>
                     <rect
-                      width="184"
+                      width="186"
                       height="36"
                       rx="10"
-                      fill={isHighlighted ? '#252044' : '#151020'}
-                      stroke={isHighlighted ? proj.color : 'rgba(255,255,255,0.14)'}
-                      strokeWidth={isHighlighted ? 2.2 : 1}
+                      fill={isHighlighted ? '#252044' : '#1b142d'}
+                      stroke={isHighlighted ? proj.color : 'rgba(255,255,255,0.1)'}
+                      strokeWidth={isHighlighted ? 2 : 1}
                     />
                     <circle cx="15" cy="18" r="4.5" fill={proj.color} />
                     <text

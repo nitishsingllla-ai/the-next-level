@@ -2,7 +2,6 @@ import React, { Suspense, lazy } from 'react'
 import { AppProvider, useApp } from './context/AppContext'
 import { BRAND } from './data/portfolioData'
 import { PersistentNavbar } from './components/PersistentNavbar'
-import { CinematicIntro } from './components/CinematicIntro'
 import { HeroEnvironment } from './components/HeroEnvironment'
 import { PortfolioCity } from './components/PortfolioCity'
 import { PlayerProfile } from './components/PlayerProfile'
@@ -13,6 +12,8 @@ import { AchievementGallery } from './components/AchievementGallery'
 import { ContactSection } from './components/ContactSection'
 import { ExplorationTracker } from './components/ExplorationTracker'
 import { PortfolioAssistant } from './components/PortfolioAssistant'
+import { CameraTransitionOverlay } from './components/CameraTransitionOverlay'
+import { DevPerfMonitor } from './components/DevPerfMonitor'
 import { FacultyMode } from './components/FacultyMode'
 
 const DirectorMode = lazy(() =>
@@ -40,7 +41,6 @@ const AppShell: React.FC = () => {
         Skip to main content
       </a>
 
-      <CinematicIntro />
       <PersistentNavbar />
 
       <div id="main-content">
@@ -60,21 +60,19 @@ const AppShell: React.FC = () => {
         )}
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 bg-[#0e0a16] px-4 pt-8 pb-32 text-center text-xs text-[#d5c7df]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
+      {/* Clean Footer */}
+      <footer className="border-t border-white/10 bg-[#0e0a16] px-4 pt-8 pb-20 text-xs text-[#d5c7df]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <p className="font-semibold text-[#FFF4E6]">
-            {BRAND.siteName} — {BRAND.owner} · {BRAND.primaryTagline}
+            {BRAND.siteName} — {BRAND.owner} · {BRAND.cityName}
           </p>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setMode(mode === 'faculty' ? 'story' : 'faculty')}
-              className="font-semibold text-[#50E3D1] hover:underline"
-            >
-              {mode === 'faculty' ? 'Switch to Story Mode' : 'Open Faculty Mode (/faculty)'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMode(mode === 'faculty' ? 'story' : 'faculty')}
+            className="font-semibold text-[#50E3D1] hover:underline"
+          >
+            {mode === 'faculty' ? 'Switch to Story Mode' : 'Open Faculty Mode (/faculty)'}
+          </button>
         </div>
       </footer>
 
@@ -84,6 +82,9 @@ const AppShell: React.FC = () => {
           <PortfolioAssistant />
         </>
       )}
+
+      <CameraTransitionOverlay />
+      <DevPerfMonitor />
 
       <Suspense fallback={null}>
         {directorOpen && <DirectorMode />}

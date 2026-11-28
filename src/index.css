@@ -151,6 +151,19 @@ body {
   }
 }
 
+@keyframes busGlide {
+  0%, 100% {
+    transform: translate3d(240px, 212px, 0);
+  }
+  50% {
+    transform: translate3d(420px, 200px, 0);
+  }
+}
+
+.animate-bus-glide {
+  animation: busGlide 9s ease-in-out infinite;
+}
+
 .animate-palm {
   transform-origin: bottom center;
   animation: palmSway 7s ease-in-out infinite;
@@ -182,7 +195,8 @@ body {
   .animate-palm,
   .animate-cloud,
   .animate-shimmer,
-  .animate-signal {
+  .animate-signal,
+  .animate-bus-glide {
     animation: none !important;
   }
   *,
@@ -201,7 +215,8 @@ html.reduce-motion {
 .reduce-motion .animate-palm,
 .reduce-motion .animate-cloud,
 .reduce-motion .animate-shimmer,
-.reduce-motion .animate-signal {
+.reduce-motion .animate-signal,
+.reduce-motion .animate-bus-glide {
   animation: none !important;
 }
 

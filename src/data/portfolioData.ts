@@ -60,6 +60,8 @@ export interface PersonalProject {
   category: string
   liveUrl: string
   githubUrl?: string
+  screenshotUrl: string
+  artworkUrl: string
   summary: string
   problem: string
   solution: string
@@ -212,10 +214,10 @@ export const CITY_LOCATIONS: CityLocation[] = [
     code: 'LOC 01',
     districtName: 'PLAYER HEADQUARTERS',
     academicLabel: 'About Me',
-    navLabel: 'ABOUT ME',
+    navLabel: 'ABOUT',
     rubricMarks: '1.0 Mark',
-    shortSummary: 'Identity dossier, hometown roots, ambitions, and developer journey.',
-    coordinates: { x: 165, y: 215 },
+    shortSummary: 'Coastal peninsula residence — identity dossier, hometown roots, and developer journey.',
+    coordinates: { x: 285, y: 370 },
     accent: '#FF72B6',
     landmarkType: 'hq',
   },
@@ -226,8 +228,8 @@ export const CITY_LOCATIONS: CityLocation[] = [
     academicLabel: 'Skills',
     navLabel: 'SKILLS',
     rubricMarks: '1.5 Marks',
-    shortSummary: 'Modular technical & entrepreneurial capabilities connected to live builds.',
-    coordinates: { x: 355, y: 145 },
+    shortSummary: 'West harbour technology workshop — programming, AI builds, and venture skills.',
+    coordinates: { x: 165, y: 245 },
     accent: '#FFAC60',
     landmarkType: 'garage',
   },
@@ -238,8 +240,8 @@ export const CITY_LOCATIONS: CityLocation[] = [
     academicLabel: 'S&AI Open-Source Contributions',
     navLabel: 'S&AI CONTRIBUTIONS',
     rubricMarks: '3.0 Marks',
-    shortSummary: 'Dedicated 30-Days-Of-React open-source mission tracker & PR verification.',
-    coordinates: { x: 560, y: 185 },
+    shortSummary: 'Central Art Deco towers — dedicated 30-Days-Of-React open-source mission archive.',
+    coordinates: { x: 515, y: 220 },
     accent: '#50E3D1',
     landmarkType: 'mission',
   },
@@ -250,9 +252,9 @@ export const CITY_LOCATIONS: CityLocation[] = [
     academicLabel: 'Personal Projects',
     navLabel: 'PROJECTS',
     rubricMarks: '2.5 Marks',
-    shortSummary: 'Four distinct interactive project worlds & the World Transformation Engine.',
-    coordinates: { x: 745, y: 260 },
-    accent: '#9254DE',
+    shortSummary: 'North-east glass tech campus — four interactive project worlds & World Transformation Engine.',
+    coordinates: { x: 705, y: 125 },
+    accent: '#C79DFF',
     landmarkType: 'innovation',
   },
   {
@@ -260,10 +262,10 @@ export const CITY_LOCATIONS: CityLocation[] = [
     code: 'LOC 05',
     districtName: 'UNIVERSITY & HALL OF FAME',
     academicLabel: 'Education & Achievements',
-    navLabel: 'EDUCATION & ACHIEVEMENTS',
+    navLabel: 'EDUCATION',
     rubricMarks: '1.0 Mark',
-    shortSummary: 'Newton School of Technology (2026–2030) and campus club emblems.',
-    coordinates: { x: 430, y: 345 },
+    shortSummary: 'South-east campus quad — Newton School of Technology (2026–2030) & club emblems.',
+    coordinates: { x: 790, y: 390 },
     accent: '#FFAC60',
     landmarkType: 'hall',
   },
@@ -274,8 +276,8 @@ export const CITY_LOCATIONS: CityLocation[] = [
     academicLabel: 'Contact',
     navLabel: 'CONTACT',
     rubricMarks: '1.0 Mark',
-    shortSummary: 'GitHub, LinkedIn, privacy-configurable email dispatch, and city return.',
-    coordinates: { x: 645, y: 385 },
+    shortSummary: 'East coastal station — GitHub, LinkedIn, and privacy-configurable email dispatch.',
+    coordinates: { x: 865, y: 235 },
     accent: '#FF72B6',
     landmarkType: 'tower',
   },
@@ -325,7 +327,7 @@ export const SKILLS_DATA: SkillItem[] = [
     ],
     technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'GSAP'],
     connectedProjects: ['UrbanPulse AI', 'SpringSage', 'NEBULA LAB', 'NEURALVERSE'],
-    accent: '#9254DE',
+    accent: '#C79DFF',
   },
   {
     id: 'ai-project-dev',
@@ -845,6 +847,8 @@ export const PERSONAL_PROJECTS: PersonalProject[] = [
     category: 'Artificial Intelligence, Computer Vision & Smart Cities',
     liveUrl: 'https://nitishsingllla-ai.github.io/urbanpulse-ai/',
     githubUrl: 'https://github.com/nitishsingllla-ai/urbanpulse-ai',
+    screenshotUrl: '/assets/screenshots/urbanpulse.jpg',
+    artworkUrl: '/assets/art/ncity-hero-1600.jpg',
     summary:
       'An AI-powered urban intelligence platform designed to turn existing public transport bus fleets into continuous infrastructure monitoring units.',
     problem:
@@ -911,6 +915,8 @@ export const PERSONAL_PROJECTS: PersonalProject[] = [
     category: 'AI/ML, Geospatial Intelligence & Environmental Sustainability',
     liveUrl: 'https://temporary-brisk-obsidian-qw0u4lf.vercel.app/explorer',
     githubUrl: 'https://github.com/nitishsingllla-ai/springsage-ai',
+    screenshotUrl: '/assets/screenshots/springsage.jpg',
+    artworkUrl: '/assets/art/springsage-valley.jpg',
     summary:
       'An AI/ML-enabled geospatial decision-support system for identifying potential spring recharge zones and prioritizing water conservation interventions in mountainous, rural, and tribal regions.',
     problem:
@@ -970,6 +976,8 @@ export const PERSONAL_PROJECTS: PersonalProject[] = [
     missionTitle: 'OPERATION NEBULA',
     category: 'Generative AI & Large Language Models',
     liveUrl: 'https://nebula-lab-three.vercel.app/',
+    screenshotUrl: '/assets/screenshots/nebula.jpg',
+    artworkUrl: '/assets/art/nebula-lab.jpg',
     summary:
       'An interactive AI experimentation playground designed to explore large language models, prompt engineering, decoding parameters, and live inference throughput.',
     problem:
@@ -1028,6 +1036,8 @@ export const PERSONAL_PROJECTS: PersonalProject[] = [
     missionTitle: 'OPERATION NEURALVERSE',
     category: 'Artificial Intelligence & Interactive AI Education',
     liveUrl: 'https://neuralverse-explorer.vercel.app/',
+    screenshotUrl: '/assets/screenshots/neuralverse.jpg',
+    artworkUrl: '/assets/art/neuralverse-cosmos.jpg',
     summary:
       'An interactive AI exploration platform focused on demystifying transformer and language-model internals through hands-on visual modules.',
     problem:

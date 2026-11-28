@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   type AppViewMode,
   CITY_LOCATIONS,
@@ -11,6 +19,12 @@ import {
 export interface PrivacySettings {
   hideEmail: boolean
   hideHometown: boolean
+}
+
+export interface CameraCue {
+  label: string
+  accent: string
+  timestamp: number
 }
 
 interface AppContextValue {
@@ -26,13 +40,20 @@ interface AppContextValue {
   privacy: PrivacySettings
   setPrivacy: React.Dispatch<React.SetStateAction<PrivacySettings>>
   visitedLocations: CityLocation['id'][]
+  journeyToastVisible: boolean
+  dismissJourneyToast: () => void
   markLocationVisited: (id: CityLocation['id']) => void
   resetExploration: () => void
-  activeLocation: CityLocation['id'] | null
-  setActiveLocation: (id: CityLocation['id'] | null) => void
+  activeLocation: CityLocation['id'] | 'home'
+  setActiveLocation: (id: CityLocation['id'] | 'home') => void
   activeProjectId: PersonalProject['id']
   setActiveProjectId: (id: PersonalProject['id']) => void
-  navigateToSection: (id: CityLocation['id'] | 'home' | 'city-map', projectId?: PersonalProject['id']) => void
+  cameraCue: CameraCue | null
+  clearCameraCue: () => void
+  navigateToSection: (
+    id: CityLocation['id'] | 'home' | 'city-map',
+    options?: { projectId?: PersonalProject['id']; withCameraCue?: boolean },
+  ) => void
   introActive: boolean
   skipIntro: () => void
   replayIntro: () => void
@@ -72,10 +93,13 @@ function readStored<T>(key: string, fallback: T): T {
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<AppViewMode>(() => readInitialMode())
-  const [theme, setThemeState] = useState<ThemeMode>(() => readStored<ThemeMode>('tnl_theme', 'sunset'))
+  const [theme, setThemeState] = useState<ThemeMode>(() =>
+    readStored<ThemeMode>('tnl_theme', 'sunset'),
+  )
   const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>(() =>
     readStored<GraphicsQuality>('tnl_graphics', 'auto'),
   )
+
   const [autoTier, setAutoTier] = useState<'ultra' | 'balanced' | 'lite'>(() => {
     if (typeof window === 'undefined') return 'balanced'
     const cores = navigator.hardwareConcurrency || 4
@@ -98,15 +122,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [visitedLocations, setVisitedLocations] = useState<CityLocation['id'][]>(() =>
     readStored<CityLocation['id'][]>('tnl_visited', []),
   )
+  const [journeyCelebrated, setJourneyCelebrated] = useState<boolean>(() =>
+    readStored<boolean>('tnl_journey_celebrated', false),
+  )
+  const [journeyToastVisible, setJourneyToastVisible] = useState<boolean>(false)
+  const journeyTimerRef = useRef<number | null>(null)
 
-  const [activeLocation, setActiveLocation] = useState<CityLocation['id'] | null>(null)
+  const [activeLocation, setActiveLocation] = useState<CityLocation['id'] | 'home'>('home')
   const [activeProjectId, setActiveProjectId] = useState<PersonalProject['id']>('urbanpulse')
+  const [cameraCue, setCameraCue] = useState<CameraCue | null>(null)
 
   const [introActive, setIntroActive] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     if (readInitialMode() === 'faculty') return false
     const seen = window.sessionStorage.getItem('tnl_intro_seen') === 'true'
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     return !seen && !prefersReduced
   })
 
@@ -116,17 +147,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // Sync theme to documentElement
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     try {
       window.localStorage.setItem('tnl_theme', JSON.stringify(theme))
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [theme])
 
-  // Sync reduce-motion to documentElement
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
     try {
@@ -160,37 +189,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [visitedLocations])
 
-  // One-time adaptive FPS probe in 'auto' mode (never flip-flops)
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('tnl_journey_celebrated', JSON.stringify(journeyCelebrated))
+    } catch {
+      // ignore
+    }
+  }, [journeyCelebrated])
+
+  // Deferred single-pass idle FPS check for 'auto' quality (never blocks initial load)
   useEffect(() => {
     if (graphicsQuality !== 'auto' || mode === 'faculty' || reduceMotion) return
-    let frames = 0
     let rafId = 0
-    const start = performance.now()
-
-    const step = (now: number) => {
-      frames += 1
-      const elapsed = now - start
-      if (elapsed >= 1600) {
-        const fps = (frames * 1000) / elapsed
-        if (fps < 32) {
-          setAutoTier('lite')
-        } else if (fps < 48) {
-          setAutoTier('balanced')
+    const timeoutId = window.setTimeout(() => {
+      let frames = 0
+      const start = performance.now()
+      const step = (now: number) => {
+        frames += 1
+        const elapsed = now - start
+        if (elapsed >= 1200) {
+          const fps = (frames * 1000) / elapsed
+          if (fps < 34) setAutoTier('lite')
+          else if (fps < 48) setAutoTier('balanced')
+          return
         }
-        return
+        rafId = window.requestAnimationFrame(step)
       }
       rafId = window.requestAnimationFrame(step)
-    }
+    }, 3500)
 
-    rafId = window.requestAnimationFrame(step)
-    return () => window.cancelAnimationFrame(rafId)
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
   }, [graphicsQuality, mode, reduceMotion])
 
   // Sync browser popstate / hashchange for /faculty
   useEffect(() => {
-    const onPop = () => {
-      setModeState(readInitialMode())
-    }
+    const onPop = () => setModeState(readInitialMode())
     window.addEventListener('popstate', onPop)
     window.addEventListener('hashchange', onPop)
     return () => {
@@ -205,20 +241,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIntroActive(false)
       setDirectorOpen(false)
       setExplorerOpen(false)
+      setCameraCue(null)
       try {
         window.history.pushState({}, '', '/faculty')
       } catch {
         window.location.hash = '#/faculty'
       }
-      window.scrollTo({ top: 0, behavior: 'auto' })
     } else {
       try {
         window.history.pushState({}, '', '/')
       } catch {
         window.location.hash = '#/'
       }
-      window.scrollTo({ top: 0, behavior: 'auto' })
     }
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+    })
   }, [])
 
   const setTheme = useCallback((t: ThemeMode) => setThemeState(t), [])
@@ -231,13 +269,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return graphicsQuality
   }, [graphicsQuality, autoTier, mode, reduceMotion])
 
-  const markLocationVisited = useCallback((id: CityLocation['id']) => {
-    setVisitedLocations((prev) => (prev.includes(id) ? prev : [...prev, id]))
+  const dismissJourneyToast = useCallback(() => {
+    setJourneyToastVisible(false)
+    if (journeyTimerRef.current) {
+      window.clearTimeout(journeyTimerRef.current)
+      journeyTimerRef.current = null
+    }
   }, [])
+
+  const markLocationVisited = useCallback(
+    (id: CityLocation['id']) => {
+      setVisitedLocations((prev) => {
+        if (prev.includes(id)) return prev
+        const next = [...prev, id]
+        if (next.length === CITY_LOCATIONS.length && !journeyCelebrated) {
+          setJourneyCelebrated(true)
+          setJourneyToastVisible(true)
+          if (journeyTimerRef.current) window.clearTimeout(journeyTimerRef.current)
+          journeyTimerRef.current = window.setTimeout(() => {
+            setJourneyToastVisible(false)
+            journeyTimerRef.current = null
+          }, 4200)
+        }
+        return next
+      })
+    },
+    [journeyCelebrated],
+  )
 
   const resetExploration = useCallback(() => {
     setVisitedLocations([])
-  }, [])
+    setJourneyCelebrated(false)
+    dismissJourneyToast()
+  }, [dismissJourneyToast])
+
+  const clearCameraCue = useCallback(() => setCameraCue(null), [])
 
   const skipIntro = useCallback(() => {
     setIntroActive(false)
@@ -257,15 +323,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [mode, setMode])
 
   const navigateToSection = useCallback(
-    (id: CityLocation['id'] | 'home' | 'city-map', projectId?: PersonalProject['id']) => {
-      if (projectId) {
-        setActiveProjectId(projectId)
+    (
+      id: CityLocation['id'] | 'home' | 'city-map',
+      options?: { projectId?: PersonalProject['id']; withCameraCue?: boolean },
+    ) => {
+      if (options?.projectId) {
+        setActiveProjectId(options.projectId)
       }
       if (id !== 'home' && id !== 'city-map') {
         setActiveLocation(id)
         markLocationVisited(id)
+        if (options?.withCameraCue && !reduceMotion) {
+          const loc = CITY_LOCATIONS.find((l) => l.id === id)
+          if (loc) {
+            setCameraCue({
+              label: loc.districtName,
+              accent: loc.accent,
+              timestamp: Date.now(),
+            })
+          }
+        }
+      } else if (id === 'home') {
+        setActiveLocation('home')
       }
-      const targetId = id === 'home' ? 'hero-section' : id === 'city-map' ? 'city-map-section' : `section-${id}`
+
+      const targetId =
+        id === 'home' ? 'hero-section' : id === 'city-map' ? 'city-map-section' : `section-${id}`
       const el = document.getElementById(targetId)
       if (el) {
         el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
@@ -274,32 +357,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [markLocationVisited, reduceMotion],
   )
 
-  // IntersectionObserver for automatic Exploration Tracker progress during scrolling
+  // Accurate Scroll-Spy across Home + 6 Sections
   useEffect(() => {
     if (mode !== 'story' || introActive) return
-    const observers: IntersectionObserver[] = []
 
-    CITY_LOCATIONS.forEach((loc) => {
-      const el = document.getElementById(`section-${loc.id}`)
-      if (!el) return
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              setActiveLocation(loc.id)
-              markLocationVisited(loc.id)
+    const observedIds: Array<{ domId: string; locId: CityLocation['id'] | 'home' }> = [
+      { domId: 'hero-section', locId: 'home' },
+      ...CITY_LOCATIONS.map((l) => ({ domId: `section-${l.id}`, locId: l.id })),
+    ]
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const match = observedIds.find((o) => o.domId === entry.target.id)
+            if (match) {
+              setActiveLocation(match.locId)
+              if (match.locId !== 'home') {
+                markLocationVisited(match.locId)
+              }
             }
-          })
-        },
-        { threshold: 0.25 },
-      )
-      obs.observe(el)
-      observers.push(obs)
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0.05 },
+    )
+
+    observedIds.forEach(({ domId }) => {
+      const el = document.getElementById(domId)
+      if (el) observer.observe(el)
     })
 
-    return () => {
-      observers.forEach((o) => o.disconnect())
-    }
+    return () => observer.disconnect()
   }, [mode, introActive, markLocationVisited])
 
   const value: AppContextValue = {
@@ -315,12 +404,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     privacy,
     setPrivacy,
     visitedLocations,
+    journeyToastVisible,
+    dismissJourneyToast,
     markLocationVisited,
     resetExploration,
     activeLocation,
     setActiveLocation,
     activeProjectId,
     setActiveProjectId,
+    cameraCue,
+    clearCameraCue,
     navigateToSection,
     introActive,
     skipIntro,

@@ -21,7 +21,10 @@ export const DirectorMode: React.FC = () => {
   useEffect(() => {
     if (!directorOpen) return
     if (current.sectionId !== 'hero' && current.sectionId !== 'closing') {
-      navigateToSection(current.sectionId, current.projectId)
+      navigateToSection(current.sectionId, {
+        projectId: current.projectId,
+        withCameraCue: true,
+      })
     }
   }, [directorOpen, current, navigateToSection])
 

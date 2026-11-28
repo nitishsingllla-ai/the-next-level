@@ -43,8 +43,8 @@ export const FacultyMode: React.FC = () => {
   const mergedCount = prs.filter((p) => p.merged).length
 
   return (
-    <main className="min-h-screen bg-[#120e1c] text-[#FFF4E6]">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#120e1c] pt-20 text-[#FFF4E6]">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Top Academic Evaluation Banner */}
         <div className="rounded-3xl border border-[#50E3D1]/40 bg-[#1b152c] p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
