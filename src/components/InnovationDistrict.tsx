@@ -1,12 +1,12 @@
-import React from 'react'
+import React, { memo } from 'react'
 import { ArrowLeft, ArrowRight, Compass } from 'lucide-react'
 import { PERSONAL_PROJECTS } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppCore } from '../context/AppContext'
 import { WorldTransformationEngine } from './WorldTransformationEngine'
 import { ProjectCaseStudy } from './ProjectCaseStudy'
 
-export const InnovationDistrict: React.FC = () => {
-  const { activeProjectId, setActiveProjectId, navigateToSection } = useApp()
+export const InnovationDistrict: React.FC = memo(() => {
+  const { activeProjectId, setActiveProjectId, navigateToSection } = useAppCore()
 
   const activeIdx = Math.max(
     0,
@@ -114,9 +114,9 @@ export const InnovationDistrict: React.FC = () => {
         {/* Active Project World Canvas (Only active world renders) */}
         <WorldTransformationEngine project={activeProject} />
 
-        {/* Asymmetric Editorial Case Study */}
-        <ProjectCaseStudy key={activeProject.id} project={activeProject} />
+        {/* Asymmetric Editorial Case Study (in-place update avoids 51 DOM node teardown/reflows) */}
+        <ProjectCaseStudy project={activeProject} />
       </div>
     </section>
   )
-}
+})

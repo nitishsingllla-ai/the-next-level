@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useApp } from '../context/AppContext'
+import React, { memo, useEffect, useRef, useState } from 'react'
+import { useAppCore } from '../context/AppContext'
 import { attachCssParallax } from '../motion/motionEngine'
 
 interface TropicalBackdropProps {
@@ -8,12 +8,12 @@ interface TropicalBackdropProps {
   atmosRef?: React.RefObject<HTMLDivElement | null>
 }
 
-export const TropicalBackdrop: React.FC<TropicalBackdropProps> = ({
+export const TropicalBackdrop: React.FC<TropicalBackdropProps> = memo(({
   interactiveParallax = true,
   cameraRef,
   atmosRef,
 }) => {
-  const { theme, resolvedQuality, reduceMotion } = useApp()
+  const { theme, resolvedQuality, reduceMotion } = useAppCore()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [offscreenPaused, setOffscreenPaused] = useState(false)
 
@@ -145,4 +145,4 @@ export const TropicalBackdrop: React.FC<TropicalBackdropProps> = ({
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#151020] to-transparent" />
     </div>
   )
-}
+})

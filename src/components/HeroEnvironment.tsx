@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { memo, useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import {
   ArrowDown,
@@ -11,13 +11,25 @@ import {
 } from 'lucide-react'
 import { BRAND, PERSONAL_INFO } from '../data/portfolioData'
 import { MOTION_EASE } from '../motion/motionEngine'
-import { useApp } from '../context/AppContext'
+import { useAppCore } from '../context/AppContext'
 import { TropicalBackdrop } from './TropicalBackdrop'
 
 const FIRST_NAME_GROUPS = ['NI', 'TI', 'SH']
 const LAST_NAME_GROUPS = ['SI', 'NG', 'LA']
 
-export const HeroEnvironment: React.FC = () => {
+const IDLE_DECODE_URLS = [
+  '/assets/art/ncity-map-1600.jpg',
+  '/assets/art/coastal-comms.jpg',
+  '/assets/screenshots/urbanpulse.jpg',
+  '/assets/art/springsage-valley.jpg',
+  '/assets/screenshots/springsage.jpg',
+  '/assets/art/nebula-lab.jpg',
+  '/assets/screenshots/nebula.jpg',
+  '/assets/art/neuralverse-cosmos.jpg',
+  '/assets/screenshots/neuralverse.jpg',
+]
+
+export const HeroEnvironment: React.FC = memo(() => {
   const {
     navigateToSection,
     setDirectorOpen,
@@ -26,7 +38,7 @@ export const HeroEnvironment: React.FC = () => {
     skipIntro,
     replayIntro,
     reduceMotion,
-  } = useApp()
+  } = useAppCore()
 
   const heroRef = useRef<HTMLElement | null>(null)
   const cameraRef = useRef<HTMLDivElement | null>(null)
@@ -125,13 +137,15 @@ export const HeroEnvironment: React.FC = () => {
         4.25,
       )
 
-      // 5-5.5s: Settle into live interactive homepage with secondary shortcuts & scroll cue
       tl.fromTo(
         [secondaryRef.current, scrollCueRef.current],
         { opacity: 0, y: 8 },
         { opacity: 1, y: 0, duration: 0.45, ease: MOTION_EASE.smoothOut },
         4.95,
       )
+
+      // Release temporary will-change compositor layers once intro settles
+      tl.set([cameraRef.current, ...groups], { clearProps: 'willChange' })
     }, heroRef)
 
     return () => {
@@ -140,20 +154,21 @@ export const HeroEnvironment: React.FC = () => {
     }
   }, [introActive, reduceMotion, skipIntro])
 
-  // Idle-decode secondary artwork so scrolling into N-City map & projects has zero JPEG decode stutter
+  // Staggered idle decode ONLY AFTER intro settles so intro and scrolling have 0ms JPEG decode spikes
   useEffect(() => {
-    const decodeIdle = () => {
-      const urls = ['/assets/art/ncity-map-1600.jpg', '/assets/screenshots/urbanpulse.jpg']
-      urls.forEach((src) => {
+    if (introActive) return
+    const timers: number[] = []
+    IDLE_DECODE_URLS.forEach((src, index) => {
+      const id = window.setTimeout(() => {
         const img = new Image()
         img.decoding = 'async'
         img.src = src
         img.decode?.().catch(() => {})
-      })
-    }
-    const id = window.setTimeout(decodeIdle, 1800)
-    return () => window.clearTimeout(id)
-  }, [])
+      }, 350 + index * 280)
+      timers.push(id)
+    })
+    return () => timers.forEach((id) => window.clearTimeout(id))
+  }, [introActive])
 
   const handleSkipIntro = () => {
     if (tlRef.current) {
@@ -320,4 +335,4 @@ export const HeroEnvironment: React.FC = () => {
       </div>
     </section>
   )
-}
+})

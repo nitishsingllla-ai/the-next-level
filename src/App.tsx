@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react'
-import { AppProvider, useApp } from './context/AppContext'
+import { AppProvider, useAppCore } from './context/AppContext'
 import { BRAND } from './data/portfolioData'
 import { PersistentNavbar } from './components/PersistentNavbar'
 import { HeroEnvironment } from './components/HeroEnvironment'
@@ -30,7 +30,7 @@ const SettingsModal = lazy(() =>
 )
 
 const AppShell: React.FC = () => {
-  const { mode, directorOpen, explorerOpen, phoneOpen, settingsOpen, setMode } = useApp()
+  const { mode, directorOpen, explorerOpen, phoneOpen, settingsOpen, setMode } = useAppCore()
 
   return (
     <div className="min-h-screen bg-[#151020] text-[#FFF4E6]">

@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react'
+import React, { memo, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { type PersonalProject } from '../data/portfolioData'
 import { MOTION_EASE, MOTION_TIMING, setActiveWorldTimeline } from '../motion/motionEngine'
-import { useApp } from '../context/AppContext'
+import { useAppCore } from '../context/AppContext'
 
 interface WorldTransformationEngineProps {
   project: PersonalProject
@@ -53,17 +53,30 @@ const WORLD_SHAPES: Record<
   },
 }
 
-export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps> = ({
+export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps> = memo(({
   project,
 }) => {
-  const { reduceMotion, resolvedQuality } = useApp()
+  const { reduceMotion, resolvedQuality } = useAppCore()
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const pathARef = useRef<SVGPathElement | null>(null)
   const pathBRef = useRef<SVGPathElement | null>(null)
   const pathCRef = useRef<SVGPathElement | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
   const overlayRef = useRef<SVGGElement | null>(null)
+  const [offscreenPaused, setOffscreenPaused] = useState(false)
 
   const shape = WORLD_SHAPES[project.id]
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setOffscreenPaused(!entry.isIntersecting),
+      { threshold: 0.02 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!pathARef.current || !pathBRef.current || !pathCRef.current) return
@@ -98,8 +111,8 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
     if (imageRef.current) {
       tl.fromTo(
         imageRef.current,
-        { opacity: 0.45, scale: 1.04 },
-        { opacity: 0.85, scale: 1, duration: 0.65, ease: MOTION_EASE.smoothOut },
+        { opacity: 0.55 },
+        { opacity: 0.88, duration: 0.52, ease: MOTION_EASE.smoothOut },
         0,
       )
     }
@@ -107,24 +120,29 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
     if (overlayRef.current) {
       tl.fromTo(
         overlayRef.current,
-        { opacity: 0, y: 8 },
-        { opacity: 1, y: 0, duration: 0.5, ease: MOTION_EASE.smoothOut },
-        0.15,
+        { opacity: 0, y: 6 },
+        { opacity: 1, y: 0, duration: 0.42, ease: MOTION_EASE.smoothOut },
+        0.12,
       )
     }
 
     setActiveWorldTimeline(tl)
+    return () => {
+      tl.kill()
+    }
   }, [project.id, shape, reduceMotion])
 
   return (
     <div
-      className="relative overflow-hidden rounded-3xl ring-1 ring-white/15 shadow-2xl"
+      ref={containerRef}
+      data-paused={offscreenPaused ? 'true' : 'false'}
+      className="relative overflow-hidden rounded-3xl ring-1 ring-white/15 shadow-lg"
       style={{
         background: `linear-gradient(135deg, ${project.palette.bgFrom} 0%, ${project.palette.bgTo} 100%)`,
       }}
     >
       {/* Top World Status Strip */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 bg-[#151020]/75 px-5 py-3 backdrop-blur-sm">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 bg-[#151020]/90 px-5 py-3">
         <div className="flex items-center gap-2">
           <span
             className="h-2.5 w-2.5 rounded-full"
@@ -307,4 +325,4 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
       </div>
     </div>
   )
-}
+})

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { memo, useState } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -13,8 +13,13 @@ interface ProjectCaseStudyProps {
   project: PersonalProject
 }
 
-export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({ project }) => {
-  const [activeStageIdx, setActiveStageIdx] = useState(0)
+export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = memo(({ project }) => {
+  const [stageState, setStageState] = useState<{ projectId: string; idx: number }>({
+    projectId: project.id,
+    idx: 0,
+  })
+  const activeStageIdx = stageState.projectId === project.id ? stageState.idx : 0
+  const setActiveStageIdx = (idx: number) => setStageState({ projectId: project.id, idx })
   const currentStage = project.architecture[activeStageIdx] || project.architecture[0]
 
   return (
@@ -200,4 +205,4 @@ export const ProjectCaseStudy: React.FC<ProjectCaseStudyProps> = ({ project }) =
       </div>
     </div>
   )
-}
+})

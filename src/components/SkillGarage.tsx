@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react'
+import React, { memo, useMemo, useState } from 'react'
 import { Briefcase, Code2, Compass, Cpu, Wrench } from 'lucide-react'
 import { SKILLS_DATA, type SkillItem } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppActions } from '../context/AppContext'
 
 const CATEGORIES: Array<{ id: SkillItem['category']; label: string }> = [
   { id: 'PROGRAMMING', label: 'Programming' },
@@ -17,8 +17,8 @@ const PROJECT_NODES = [
   { id: 'S&AI 30-Days-Of-React', y: 324, color: '#FFF4E6' },
 ]
 
-export const SkillGarage: React.FC = () => {
-  const { navigateToSection } = useApp()
+export const SkillGarage: React.FC = memo(() => {
+  const { navigateToSection } = useAppActions()
   const [selectedSkillId, setSelectedSkillId] = useState<string>(SKILLS_DATA[0].id)
 
   const selectedSkill = useMemo(
@@ -270,4 +270,4 @@ export const SkillGarage: React.FC = () => {
       </div>
     </section>
   )
-}
+})

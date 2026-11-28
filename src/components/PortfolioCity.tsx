@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { memo, useMemo, useState } from 'react'
 import {
   CheckCircle2,
   Compass,
@@ -8,14 +8,13 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { BRAND, CITY_LOCATIONS, type CityLocation } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppActions, useVisitedLocations } from '../context/AppContext'
 
-export const PortfolioCity: React.FC = () => {
-  const { visitedLocations, activeLocation, navigateToSection, setExplorerOpen } = useApp()
+export const PortfolioCity: React.FC = memo(() => {
+  const { navigateToSection, setExplorerOpen } = useAppActions()
+  const visitedLocations = useVisitedLocations()
 
-  const initialFocus =
-    activeLocation === 'home' ? 'contributions' : activeLocation
-  const [selectedId, setSelectedId] = useState<CityLocation['id']>(initialFocus)
+  const [selectedId, setSelectedId] = useState<CityLocation['id']>('contributions')
   const [hoveredId, setHoveredId] = useState<CityLocation['id'] | null>(null)
   const [zoom, setZoom] = useState<number>(1)
 
@@ -298,4 +297,4 @@ export const PortfolioCity: React.FC = () => {
       </div>
     </section>
   )
-}
+})

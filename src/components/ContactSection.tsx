@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { memo, useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Check,
@@ -10,11 +10,24 @@ import {
   Send,
 } from 'lucide-react'
 import { BRAND, PERSONAL_INFO } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppCore } from '../context/AppContext'
 
-export const ContactSection: React.FC = () => {
-  const { privacy, setPrivacy, navigateToSection } = useApp()
+export const ContactSection: React.FC = memo(() => {
+  const { privacy, setPrivacy, navigateToSection } = useAppCore()
   const [copied, setCopied] = useState(false)
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const [offscreenPaused, setOffscreenPaused] = useState(true)
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setOffscreenPaused(!entry.isIntersecting),
+      { threshold: 0.02 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   // Allow build-time exclusion of email via VITE_HIDE_EMAIL=true before public deployment
   const buildTimeRedacted = import.meta.env.VITE_HIDE_EMAIL === 'true'
@@ -33,6 +46,8 @@ export const ContactSection: React.FC = () => {
 
   return (
     <section
+      ref={sectionRef}
+      data-paused={offscreenPaused ? 'true' : 'false'}
       id="section-contact"
       aria-labelledby="heading-contact"
       className="perf-section scroll-mt-20 bg-gradient-to-b from-[#171226] to-[#110c1c] py-20 lg:py-28"
@@ -204,4 +219,4 @@ export const ContactSection: React.FC = () => {
       </div>
     </section>
   )
-}
+})

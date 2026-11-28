@@ -84,10 +84,9 @@ body {
   color: var(--text-primary);
 }
 
-/* Skip layout/paint for off-screen sections to keep scrolling 60-120 FPS smooth */
+/* Lightweight CSS containment for smooth scroll without mid-scroll layout snaps */
 .perf-section {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 780px;
+  contain: layout style;
 }
 
 .hero-title-shadow {
@@ -186,10 +185,12 @@ body {
   animation: busGlide 9s ease-in-out infinite;
 }
 
-/* Pause hero environmental animations automatically when scrolled out of viewport */
+/* Pause environmental animations automatically when scrolled out of viewport */
 [data-paused="true"] .hero-ocean-glint,
 [data-paused="true"] .hero-cloud-veil,
-[data-paused="true"] .hero-sun-pulse {
+[data-paused="true"] .hero-sun-pulse,
+[data-paused="true"] .animate-bus-glide,
+[data-paused="true"] .animate-signal {
   animation-play-state: paused !important;
 }
 

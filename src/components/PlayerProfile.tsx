@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { memo } from 'react'
 import { ArrowUpRight, Compass, GraduationCap, MapPin } from 'lucide-react'
 import { PERSONAL_INFO } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppCore } from '../context/AppContext'
 
-export const PlayerProfile: React.FC = () => {
-  const { privacy, navigateToSection } = useApp()
+export const PlayerProfile: React.FC = memo(() => {
+  const { privacy, navigateToSection } = useAppCore()
 
   return (
     <section
@@ -150,4 +150,4 @@ export const PlayerProfile: React.FC = () => {
       </div>
     </section>
   )
-}
+})

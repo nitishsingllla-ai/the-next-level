@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { memo, useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -19,7 +19,7 @@ import {
   VERIFIED_SAI_PRS_SNAPSHOT,
 } from '../data/portfolioData'
 import { fetchSaiPullRequests } from '../utils/githubService'
-import { useApp } from '../context/AppContext'
+import { useAppActions } from '../context/AppContext'
 import { PullRequestDetails } from './PullRequestDetails'
 
 type StatusFilter = 'all' | 'merged' | 'open' | 'closed'
@@ -44,8 +44,8 @@ function readCachedSaiData(): CachedSaiData | null {
   }
 }
 
-export const ContributionDashboard: React.FC = () => {
-  const { navigateToSection } = useApp()
+export const ContributionDashboard: React.FC = memo(() => {
+  const { navigateToSection } = useAppActions()
 
   const initialCache = useMemo(() => readCachedSaiData(), [])
   const [prs, setPrs] = useState<PullRequestRecord[]>(
@@ -411,4 +411,4 @@ export const ContributionDashboard: React.FC = () => {
       <PullRequestDetails pr={selectedPr} onClose={() => setSelectedPr(null)} />
     </section>
   )
-}
+})

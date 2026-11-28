@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { memo } from 'react'
 import { Award, Compass, GraduationCap } from 'lucide-react'
 import { CLUB_MEMBERSHIPS, PERSONAL_INFO } from '../data/portfolioData'
-import { useApp } from '../context/AppContext'
+import { useAppActions } from '../context/AppContext'
 
 const ClubEmblem: React.FC<{ type: 'shark' | 'dev' | 'iris'; accent: string }> = ({
   type,
@@ -48,8 +48,8 @@ const ClubEmblem: React.FC<{ type: 'shark' | 'dev' | 'iris'; accent: string }> =
   </svg>
 )
 
-export const AchievementGallery: React.FC = () => {
-  const { navigateToSection } = useApp()
+export const AchievementGallery: React.FC = memo(() => {
+  const { navigateToSection } = useAppActions()
 
   return (
     <section
@@ -168,4 +168,4 @@ export const AchievementGallery: React.FC = () => {
       </div>
     </section>
   )
-}
+})
