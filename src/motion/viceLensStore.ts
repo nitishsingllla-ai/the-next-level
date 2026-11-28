@@ -1,7 +1,7 @@
 // Zero-React-render external store powering the Vice Lens cursor engine at 60-120 FPS.
 // Runs refresh-rate-independent exponential interpolation and automatically suspends rAF when idle.
 
-import { playViceClickTone, type ViceToneKind } from '../utils/viceAudio'
+import { playViceClickTone, playViceZoneEnterTone, type ViceToneKind } from '../utils/viceAudio'
 
 export type CursorMode = 'vice-lens' | 'minimal' | 'native'
 
@@ -284,7 +284,15 @@ class ViceLensController {
     this.frame.vy = ((e.clientY - prevY) / dtMs) * 16.67
     this.lastMoveTime = now
 
+    const prevZone = this.frame.zone
     this.detectContext(e.target)
+    const nextZone = this.frame.zone
+
+    if (cfg.contextEffects && cfg.mode === 'vice-lens' && nextZone !== prevZone) {
+      if (nextZone === 'hero-art') playViceZoneEnterTone('lens')
+      else if (nextZone === 'project-card') playViceZoneEnterTone('project')
+      else if (nextZone === 'pr-card') playViceZoneEnterTone('pr')
+    }
 
     // Append GPS trail breadcrumb strictly while pointer moves over the N-City Map
     if (cfg.gpsTrail && this.frame.zone === 'map-stage') {
@@ -317,7 +325,15 @@ class ViceLensController {
     const cfg = this.config
     if (!cfg.enabled || cfg.mode === 'native' || cfg.reduceMotion) return
 
+    const prevZone = this.frame.zone
     this.detectContext(e.target)
+    const nextZone = this.frame.zone
+
+    if (cfg.contextEffects && cfg.mode === 'vice-lens' && nextZone !== prevZone) {
+      if (nextZone === 'hero-art') playViceZoneEnterTone('lens')
+      else if (nextZone === 'project-card') playViceZoneEnterTone('project')
+      else if (nextZone === 'pr-card') playViceZoneEnterTone('pr')
+    }
 
     if (cfg.clickEffects) {
       const kind =
@@ -329,7 +345,7 @@ class ViceLensController {
       this.pushRipple(e.clientX, e.clientY, 310, this.frame.accent, kind)
     }
 
-    if (cfg.soundEnabled) {
+    if (cfg.clickEffects) {
       let tone: ViceToneKind = 'lens'
       if (this.frame.zone === 'pr-card') tone = 'inspect'
       else if (this.frame.zone === 'project-card' || this.frame.zone.startsWith('world-'))

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { BRAND, CITY_LOCATIONS, type CityLocation } from '../data/portfolioData'
 import { useAppActions, useVisitedLocations } from '../context/AppContext'
+import { viceFmEngine } from '../audio/viceFmEngine'
 
 export const PortfolioCity: React.FC = memo(() => {
   const { navigateToSection, setExplorerOpen } = useAppActions()
@@ -29,6 +30,7 @@ export const PortfolioCity: React.FC = memo(() => {
 
   const handleSelectMarker = (loc: CityLocation, travel = false) => {
     setSelectedId(loc.id)
+    viceFmEngine.playSfx('map-nav').catch(() => {})
     if (travel) {
       navigateToSection(loc.id, { withCameraCue: true })
     }

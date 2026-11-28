@@ -12,6 +12,7 @@ import {
 import { BRAND, PERSONAL_INFO } from '../data/portfolioData'
 import { MOTION_EASE } from '../motion/motionEngine'
 import { useAppCore } from '../context/AppContext'
+import { viceFmEngine } from '../audio/viceFmEngine'
 import { TropicalBackdrop } from './TropicalBackdrop'
 
 const FIRST_NAME_GROUPS = ['NI', 'TI', 'SH']
@@ -64,6 +65,8 @@ export const HeroEnvironment: React.FC = memo(() => {
   // Coordinated 5.5-second single GSAP trailer timeline (final frame === homepage)
   useEffect(() => {
     if (!introActive || reduceMotion || !heroRef.current) return
+
+    viceFmEngine.playIntroSequence().catch(() => {})
 
     const ctx = gsap.context(() => {
       const groups = nameGroupsRef.current.filter(Boolean)
@@ -182,7 +185,13 @@ export const HeroEnvironment: React.FC = memo(() => {
     if (tlRef.current) {
       tlRef.current.progress(1)
     }
+    viceFmEngine.stopIntroSequence()
     skipIntro()
+  }
+
+  const handleReplayWithSound = async () => {
+    await viceFmEngine.enableViceFm()
+    replayIntro()
   }
 
   return (
@@ -325,6 +334,14 @@ export const HeroEnvironment: React.FC = memo(() => {
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Replay Intro
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReplayWithSound}
+              className="inline-flex items-center gap-1.5 text-[#FFAC60] transition hover:underline"
+            >
+              Replay Intro With Sound
             </button>
           </div>
         </div>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { BRAND, CITY_LOCATIONS, type ThemeMode } from '../data/portfolioData'
 import { useApp } from '../context/AppContext'
+import { ViceFmSettingsPanel } from './ViceFmSettingsPanel'
 
 export const PersistentNavbar: React.FC = () => {
   const {
@@ -33,8 +34,6 @@ export const PersistentNavbar: React.FC = () => {
     setCursorGpsTrail,
     cursorClickEffects,
     setCursorClickEffects,
-    soundEnabled,
-    setSoundEnabled,
     activeLocation,
     navigateToSection,
     setDirectorOpen,
@@ -142,7 +141,7 @@ export const PersistentNavbar: React.FC = () => {
               </button>
 
               {utilityOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-white/15 bg-[#1b142d] p-2.5 shadow-2xl">
+                <div className="absolute right-0 mt-2 max-h-[82vh] w-72 overflow-y-auto rounded-2xl border border-white/15 bg-[#1b142d] p-2.5 shadow-2xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -263,16 +262,9 @@ export const PersistentNavbar: React.FC = () => {
                         {cursorClickEffects ? 'On' : 'Off'}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setSoundEnabled(!soundEnabled)}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-medium text-[#FFF4E6]/90 hover:bg-white/10"
-                    >
-                      <span>UI Audio Pulse</span>
-                      <span className={soundEnabled ? 'text-[#FFAC60]' : 'text-[#a89bb8]'}>
-                        {soundEnabled ? 'On' : 'Off'}
-                      </span>
-                    </button>
+                    <div className="mt-2.5 border-t border-white/10 pt-2">
+                      <ViceFmSettingsPanel compact />
+                    </div>
                   </div>
 
                   <button

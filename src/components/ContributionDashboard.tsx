@@ -20,6 +20,7 @@ import {
 } from '../data/portfolioData'
 import { fetchSaiPullRequests } from '../utils/githubService'
 import { useAppActions } from '../context/AppContext'
+import { viceFmEngine } from '../audio/viceFmEngine'
 import { PullRequestDetails } from './PullRequestDetails'
 
 type StatusFilter = 'all' | 'merged' | 'open' | 'closed'
@@ -363,7 +364,13 @@ export const ContributionDashboard: React.FC = memo(() => {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedPr(pr)}
+                        onClick={() => {
+                          viceFmEngine.playSfx('pr-scan').catch(() => {})
+                          if (pr.merged) {
+                            viceFmEngine.playSfx('merged-pr').catch(() => {})
+                          }
+                          setSelectedPr(pr)
+                        }}
                         className="rounded-lg bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#FFF4E6] hover:text-[#50E3D1]"
                       >
                         Inspect PR

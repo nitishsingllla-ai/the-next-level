@@ -2,6 +2,7 @@ import React from 'react'
 import { Monitor, Shield, Sparkles, Sun, X } from 'lucide-react'
 import { type GraphicsQuality, type ThemeMode } from '../data/portfolioData'
 import { useApp } from '../context/AppContext'
+import { ViceFmSettingsPanel } from './ViceFmSettingsPanel'
 
 export const SettingsModal: React.FC = () => {
   const {
@@ -24,8 +25,6 @@ export const SettingsModal: React.FC = () => {
     setCursorGpsTrail,
     cursorClickEffects,
     setCursorClickEffects,
-    soundEnabled,
-    setSoundEnabled,
     privacy,
     setPrivacy,
     resetExploration,
@@ -186,16 +185,10 @@ export const SettingsModal: React.FC = () => {
                   className="h-4 w-4 accent-[#50E3D1]"
                 />
               </label>
-              <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
-                <span>UI Audio Pulse</span>
-                <input
-                  type="checkbox"
-                  checked={soundEnabled}
-                  onChange={(e) => setSoundEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#FFAC60]"
-                />
-              </label>
             </div>
+          </div>
+          <div className="border-t border-white/10 pt-2.5">
+            <ViceFmSettingsPanel />
           </div>
         </div>
 

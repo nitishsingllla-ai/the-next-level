@@ -1,0 +1,5 @@
+VICE FM — 86.6 ("The Sound of N-City") Original Audio Assets
+License: Original Procedural Compositions (MIT / Portfolio Asset License)
+Author: Custom procedural multi-track Web/CoreAudio synthesis generated specifically for Nitish Singla — THE NEXT LEVEL portfolio.
+
+All tracks in /public/audio/music/, ambience loops in /public/audio/ambience/, and sound effects in /public/audio/sfx/ are 100% original compositions synthesized mathematically in Python and encoded via macOS CoreAudio (afconvert AAC .m4a / PCM .wav). Zero copyrighted third-party samples or external game audio files are used.

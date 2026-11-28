@@ -16,6 +16,8 @@ import {
   type PersonalProject,
   type ThemeMode,
 } from '../data/portfolioData'
+import { type AmbienceId } from '../audio/viceFmCatalog'
+import { viceFmEngine } from '../audio/viceFmEngine'
 import { type CursorMode, viceLensStore } from '../motion/viceLensStore'
 
 export interface PrivacySettings {
@@ -229,6 +231,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [pauseBackground])
 
   useEffect(() => {
+    viceFmEngine.setFacultyMode(mode === 'faculty')
+  }, [mode])
+
+  // Map active scroll section + active project world -> smooth 2.4s environmental ambience crossfade
+  useEffect(() => {
+    if (mode !== 'story') return
+    const syncAmbience = () => {
+      const loc = locationStore.activeLocation
+      let amb: AmbienceId = 'hero-coastline'
+      if (loc === 'about') amb = 'about-boulevard'
+      else if (loc === 'skills') amb = 'skills-workshop'
+      else if (loc === 'contributions') amb = 'sai-mission'
+      else if (loc === 'education') amb = 'education-campus'
+      else if (loc === 'contact') amb = 'contact-night'
+      else if (loc === 'projects') {
+        if (activeProjectId === 'springsage') amb = 'springsage-valley'
+        else if (activeProjectId === 'nebula') amb = 'nebula-lab'
+        else if (activeProjectId === 'neuralverse') amb = 'neuralverse-cosmos'
+        else amb = 'urbanpulse-city'
+      }
+      viceFmEngine.setSectionAmbience(amb)
+    }
+    syncAmbience()
+    return locationStore.subscribe(syncAmbience)
+  }, [mode, activeProjectId])
+
+  // Delegated tactile hover-tick & button click SFX (single listener, zero React re-renders)
+  useEffect(() => {
+    if (mode === 'faculty' || typeof document === 'undefined') return
+    let lastHoverTarget: Element | null = null
+    const onPointerOver = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      const target = e.target instanceof Element ? e.target.closest('button, a, [role="tab"]') : null
+      if (!target || target === lastHoverTarget) return
+      lastHoverTarget = target
+      viceFmEngine.playSfx('hover-tick', 0.75).catch(() => {})
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      const target = e.target instanceof Element ? e.target.closest('button, a, [role="tab"]') : null
+      if (target && !target.hasAttribute('data-vl-pr') && !target.hasAttribute('data-vl-project')) {
+        viceFmEngine.playSfx('click-confirm', 0.85).catch(() => {})
+      }
+    }
+    document.addEventListener('pointerover', onPointerOver, { passive: true })
+    document.addEventListener('pointerdown', onPointerDown, { passive: true })
+    return () => {
+      document.removeEventListener('pointerover', onPointerOver)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [mode])
+
+  useEffect(() => {
     try {
       window.localStorage.setItem('tnl_cursor_mode', JSON.stringify(cursorMode))
       window.localStorage.setItem('tnl_cursor_context', JSON.stringify(cursorContextEffects))
@@ -335,7 +390,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     })
   }, [])
 
-  const setTheme = useCallback((t: ThemeMode) => setThemeState(t), [])
+  const setTheme = useCallback((t: ThemeMode) => {
+    setThemeState(t)
+    viceFmEngine.playSfx('theme-shift').catch(() => {})
+  }, [])
   const setGraphicsQuality = useCallback((q: GraphicsQuality) => setGraphicsQualityState(q), [])
   const setReduceMotion = useCallback((v: boolean) => setReduceMotionState(v), [])
   const setPauseBackground = useCallback((v: boolean) => setPauseBackgroundState(v), [])
@@ -343,7 +401,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCursorContextEffects = useCallback((v: boolean) => setCursorContextEffectsState(v), [])
   const setCursorGpsTrail = useCallback((v: boolean) => setCursorGpsTrailState(v), [])
   const setCursorClickEffects = useCallback((v: boolean) => setCursorClickEffectsState(v), [])
-  const setSoundEnabled = useCallback((v: boolean) => setSoundEnabledState(v), [])
+  const setSoundEnabled = useCallback((v: boolean) => {
+    setSoundEnabledState(v)
+    viceFmEngine.updatePrefs({ sfxEnabled: v })
+  }, [])
+  const setActiveProject = useCallback((id: PersonalProject['id']) => {
+    setActiveProjectId((prev) => {
+      if (prev !== id) {
+        viceFmEngine.playSfx('project-select', 0.9).catch(() => {})
+        viceFmEngine.playSfx('world-transform', 0.85).catch(() => {})
+      }
+      return id
+    })
+  }, [])
+  const handleSetPhoneOpen = useCallback((val: boolean) => {
+    if (val) viceFmEngine.playSfx('phone-open').catch(() => {})
+    setPhoneOpen(val)
+  }, [])
+  const handleSetExplorerOpen = useCallback((val: boolean) => {
+    if (val) viceFmEngine.playSfx('map-nav').catch(() => {})
+    setExplorerOpen(val)
+  }, [])
 
   const resolvedQuality: 'ultra' | 'balanced' | 'lite' = useMemo(() => {
     if (mode === 'faculty' || reduceMotion) return 'lite'
@@ -376,6 +454,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (next.length === CITY_LOCATIONS.length && !journeyCelebratedRef.current) {
       journeyCelebratedRef.current = true
+      viceFmEngine.playSfx('achievement').catch(() => {})
       try {
         window.localStorage.setItem('tnl_journey_celebrated', 'true')
       } catch {
@@ -433,8 +512,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       options?: { projectId?: PersonalProject['id']; withCameraCue?: boolean },
     ) => {
       if (options?.projectId) {
-        setActiveProjectId(options.projectId)
+        setActiveProject(options.projectId)
       }
+      viceFmEngine.playSfx('nav-whoosh', 0.85).catch(() => {})
       if (id !== 'home' && id !== 'city-map') {
         if (locationStore.activeLocation !== id) {
           locationStore.activeLocation = id
@@ -463,7 +543,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         el.scrollIntoView({ behavior: reduceMotionRef.current ? 'auto' : 'smooth', block: 'start' })
       }
     },
-    [markLocationVisited],
+    [markLocationVisited, setActiveProject],
   )
 
   // Scroll-Spy updates ONLY external locationStore -> ZERO re-renders across page sections!
@@ -518,15 +598,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPrivacy,
       markLocationVisited,
       resetExploration,
-      setActiveProjectId,
+      setActiveProjectId: setActiveProject,
       clearCameraCue,
       dismissJourneyToast,
       navigateToSection,
       skipIntro,
       replayIntro,
       setDirectorOpen,
-      setPhoneOpen,
-      setExplorerOpen,
+      setPhoneOpen: handleSetPhoneOpen,
+      setExplorerOpen: handleSetExplorerOpen,
       setAssistantOpen,
       setSettingsOpen,
     }),
@@ -543,6 +623,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSoundEnabled,
       markLocationVisited,
       resetExploration,
+      setActiveProject,
+      handleSetPhoneOpen,
+      handleSetExplorerOpen,
       clearCameraCue,
       dismissJourneyToast,
       navigateToSection,
