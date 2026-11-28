@@ -214,7 +214,7 @@ export const HeroEnvironment: React.FC = memo(() => {
       )}
 
       {/* Main Editorial Hero Composition */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-10 sm:px-6 lg:px-10">
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-10 sm:px-6 lg:px-10">
         <div className="max-w-4xl">
           <p
             ref={eyebrowRef}
@@ -226,9 +226,9 @@ export const HeroEnvironment: React.FC = memo(() => {
           {/* Dominant Oversized Masked Typography: NITISH (Warm Ivory) + SINGLA (Pink -> Orange) */}
           <h1
             aria-label="Nitish Singla"
-            className="hero-title-shadow mt-3 font-display text-6xl leading-[0.86] tracking-wide sm:text-8xl lg:text-[8.6rem]"
+            className="mt-3 font-display text-6xl leading-[0.86] tracking-wide sm:text-8xl lg:text-[8.6rem]"
           >
-            <span className="inline-flex overflow-hidden py-1 text-[#FFF4E6]">
+            <span className="hero-title-shadow inline-flex overflow-hidden py-1 text-[#FFF4E6]">
               {FIRST_NAME_GROUPS.map((grp, i) => (
                 <span
                   key={grp}
@@ -239,12 +239,12 @@ export const HeroEnvironment: React.FC = memo(() => {
                 </span>
               ))}
             </span>{' '}
-            <span className="inline-flex overflow-hidden py-1">
+            <span className="inline-flex overflow-hidden py-1 drop-shadow-[0_10px_26px_rgba(14,9,24,0.72)]">
               {LAST_NAME_GROUPS.map((grp, i) => (
                 <span
                   key={grp}
                   ref={(el) => registerNameGroup(el, FIRST_NAME_GROUPS.length + i)}
-                  className="inline-block bg-gradient-to-r from-[#FF72B6] to-[#FFAC60] bg-clip-text text-transparent will-change-transform"
+                  className="inline-block bg-gradient-to-r from-[#FF72B6] via-[#FF9696] to-[#FFAC60] bg-clip-text text-transparent will-change-transform"
                 >
                   {grp}
                 </span>
@@ -327,7 +327,7 @@ export const HeroEnvironment: React.FC = memo(() => {
       </div>
 
       {/* Scroll Indicator */}
-      <div ref={scrollCueRef} className="relative z-10 text-center">
+      <div ref={scrollCueRef} className="relative z-20 text-center">
         <button
           type="button"
           onClick={() => navigateToSection('city-map')}

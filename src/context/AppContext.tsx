@@ -52,6 +52,7 @@ interface AppActionsValue {
   setTheme: (theme: ThemeMode) => void
   setGraphicsQuality: (q: GraphicsQuality) => void
   setReduceMotion: (val: boolean) => void
+  setPauseBackground: (val: boolean) => void
   setPrivacy: React.Dispatch<React.SetStateAction<PrivacySettings>>
   markLocationVisited: (id: CityLocation['id']) => void
   resetExploration: () => void
@@ -77,6 +78,7 @@ interface AppStateValue {
   graphicsQuality: GraphicsQuality
   resolvedQuality: 'ultra' | 'balanced' | 'lite'
   reduceMotion: boolean
+  pauseBackground: boolean
   privacy: PrivacySettings
   journeyToastVisible: boolean
   activeProjectId: PersonalProject['id']
@@ -141,6 +143,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   })
 
+  const [pauseBackground, setPauseBackgroundState] = useState<boolean>(() =>
+    readStored<boolean>('tnl_pause_bg', false),
+  )
+
   const [privacy, setPrivacy] = useState<PrivacySettings>(() =>
     readStored<PrivacySettings>('tnl_privacy', { hideEmail: false, hideHometown: false }),
   )
@@ -185,6 +191,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore
     }
   }, [reduceMotion])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('pause-background', pauseBackground)
+    try {
+      window.localStorage.setItem('tnl_pause_bg', JSON.stringify(pauseBackground))
+    } catch {
+      // ignore
+    }
+  }, [pauseBackground])
 
   useEffect(() => {
     try {
@@ -266,6 +281,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setTheme = useCallback((t: ThemeMode) => setThemeState(t), [])
   const setGraphicsQuality = useCallback((q: GraphicsQuality) => setGraphicsQualityState(q), [])
   const setReduceMotion = useCallback((v: boolean) => setReduceMotionState(v), [])
+  const setPauseBackground = useCallback((v: boolean) => setPauseBackgroundState(v), [])
 
   const resolvedQuality: 'ultra' | 'balanced' | 'lite' = useMemo(() => {
     if (mode === 'faculty' || reduceMotion) return 'lite'
@@ -431,6 +447,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTheme,
       setGraphicsQuality,
       setReduceMotion,
+      setPauseBackground,
       setPrivacy,
       markLocationVisited,
       resetExploration,
@@ -451,6 +468,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTheme,
       setGraphicsQuality,
       setReduceMotion,
+      setPauseBackground,
       markLocationVisited,
       resetExploration,
       clearCameraCue,
@@ -468,6 +486,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       graphicsQuality,
       resolvedQuality,
       reduceMotion,
+      pauseBackground,
       privacy,
       journeyToastVisible,
       activeProjectId,
@@ -485,6 +504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       graphicsQuality,
       resolvedQuality,
       reduceMotion,
+      pauseBackground,
       privacy,
       journeyToastVisible,
       activeProjectId,

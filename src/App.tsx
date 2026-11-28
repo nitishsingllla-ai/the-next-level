@@ -64,7 +64,7 @@ const AppShell: React.FC = () => {
       </div>
 
       {/* Clean Footer */}
-      <footer className="border-t border-white/10 bg-[#0e0a16] px-4 pt-8 pb-20 text-xs text-[#d5c7df]">
+      <footer className="relative z-20 border-t border-white/10 bg-[#0e0a16] px-4 pt-8 pb-20 text-xs text-[#d5c7df]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <p className="font-semibold text-[#FFF4E6]">
             {BRAND.siteName} — {BRAND.owner} · {BRAND.cityName}

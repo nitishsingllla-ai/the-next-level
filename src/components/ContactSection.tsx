@@ -50,9 +50,9 @@ export const ContactSection: React.FC = memo(() => {
       data-paused={offscreenPaused ? 'true' : 'false'}
       id="section-contact"
       aria-labelledby="heading-contact"
-      className="perf-section scroll-mt-20 bg-gradient-to-b from-[#151020]/55 to-[#0d0916]/90 py-20 lg:py-28"
+      className="perf-section scroll-mt-20 bg-gradient-to-b from-[#151020]/28 to-[#0d0916]/68 py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+      <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.26em] text-[#FF72B6] uppercase">

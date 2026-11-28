@@ -5,6 +5,8 @@ import {
   GraduationCap,
   Menu,
   Moon,
+  Pause,
+  Play,
   Settings,
   SlidersHorizontal,
   Smartphone,
@@ -21,6 +23,8 @@ export const PersistentNavbar: React.FC = () => {
     setMode,
     theme,
     setTheme,
+    pauseBackground,
+    setPauseBackground,
     activeLocation,
     navigateToSection,
     setDirectorOpen,
@@ -172,6 +176,23 @@ export const PersistentNavbar: React.FC = () => {
                       Sky Theme
                     </span>
                     <span className="text-[10px] uppercase text-[#50E3D1]">{theme}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPauseBackground(!pauseBackground)}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#FFF4E6] hover:bg-white/10"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      {pauseBackground ? (
+                        <Play className="h-4 w-4 text-[#50E3D1]" />
+                      ) : (
+                        <Pause className="h-4 w-4 text-[#FF72B6]" />
+                      )}
+                      Background Motion
+                    </span>
+                    <span className="text-[10px] uppercase text-[#50E3D1]">
+                      {pauseBackground ? 'Paused' : 'Live'}
+                    </span>
                   </button>
                   <button
                     type="button"

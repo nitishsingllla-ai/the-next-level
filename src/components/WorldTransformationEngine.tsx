@@ -20,10 +20,10 @@ const WORLD_SHAPES: Record<
   }
 > = {
   urbanpulse: {
-    splineA: 'M 10 235 L 240 235 L 440 218 L 660 218 L 990 235',
-    splineB: 'M 10 270 L 290 270 L 490 258 L 710 270 L 990 270',
-    splineC: 'M 40 185 L 220 185 L 420 165 L 650 165 L 950 190',
-    badge: 'CONCEPTUAL SMART-CITY OVERLAY · BUS FLEET TELEMETRY',
+    splineA: 'M 40 245 Q 280 185 520 205 T 960 220',
+    splineB: 'M 40 278 Q 320 232 560 248 T 960 264',
+    splineC: 'M 60 192 Q 300 135 540 162 T 940 175',
+    badge: 'CONCEPTUAL SMART-CITY OVERLAY · FLEET TELEMETRY',
     accent: '#FFAC60',
     secondary: '#50E3D1',
   },
@@ -56,7 +56,7 @@ const WORLD_SHAPES: Record<
 export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps> = memo(({
   project,
 }) => {
-  const { reduceMotion, resolvedQuality } = useAppCore()
+  const { reduceMotion } = useAppCore()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const pathARef = useRef<SVGPathElement | null>(null)
   const pathBRef = useRef<SVGPathElement | null>(null)
@@ -188,8 +188,8 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
             d={shape.splineC}
             fill="none"
             stroke={shape.accent}
-            strokeOpacity="0.4"
-            strokeWidth="2"
+            strokeOpacity="0.28"
+            strokeWidth="1.25"
             strokeDasharray="6 6"
           />
           <path
@@ -197,7 +197,8 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
             d={shape.splineA}
             fill="none"
             stroke={shape.accent}
-            strokeWidth="4"
+            strokeOpacity="0.65"
+            strokeWidth="1.8"
             strokeLinecap="round"
           />
           <path
@@ -205,57 +206,50 @@ export const WorldTransformationEngine: React.FC<WorldTransformationEngineProps>
             d={shape.splineB}
             fill="none"
             stroke={shape.secondary}
-            strokeWidth="3"
-            strokeOpacity="0.88"
+            strokeWidth="1.5"
+            strokeOpacity="0.58"
             strokeLinecap="round"
           />
 
           <g ref={overlayRef}>
             {project.id === 'urbanpulse' && (
               <g>
-                {/* Animated Transit Bus moving smoothly via CSS transform */}
-                <g
-                  className={
-                    reduceMotion || resolvedQuality === 'lite' ? '' : 'animate-bus-glide'
-                  }
-                  transform="translate(260, 212)"
-                >
-                  <rect width="64" height="26" rx="6" fill="#FFAC60" stroke="#151020" strokeWidth="2" />
-                  <rect x="8" y="5" width="18" height="8" rx="1.5" fill="#151020" />
-                  <rect x="31" y="5" width="22" height="8" rx="1.5" fill="#151020" />
-                  <circle cx="14" cy="26" r="5" fill="#FFF4E6" />
-                  <circle cx="50" cy="26" r="5" fill="#FFF4E6" />
+                {/* Sleek Conceptual Telemetry Relay Nodes (zero cartoon sprites) */}
+                <g transform="translate(275, 206)">
+                  <circle r="18" fill="#151020" fillOpacity="0.72" stroke="#FFAC60" strokeWidth="1.8" />
+                  <circle r="5" fill="#FFAC60" />
+                  <text y="32" textAnchor="middle" fill="#FFF4E6" fontSize="9.5" fontWeight="700">
+                    CORRIDOR NODE
+                  </text>
                 </g>
 
-                {/* Conceptual Vision Detection Marker */}
-                <g transform="translate(520, 198)">
+                <g transform="translate(565, 206)">
                   <rect
-                    width="110"
-                    height="40"
-                    rx="6"
+                    x="-62"
+                    y="-22"
+                    width="124"
+                    height="44"
+                    rx="10"
                     fill="#151020"
-                    fillOpacity="0.72"
+                    fillOpacity="0.78"
                     stroke="#50E3D1"
-                    strokeWidth="2"
-                    strokeDasharray="5 3"
+                    strokeWidth="1.5"
                   />
                   <text
-                    x="55"
-                    y="-7"
+                    y="-4"
                     textAnchor="middle"
                     fill="#50E3D1"
-                    fontSize="10"
+                    fontSize="9.5"
                     fontWeight="700"
                   >
-                    [CONCEPTUAL] EDGE AI PIN
+                    EDGE AI TELEMETRY
                   </text>
                   <text
-                    x="55"
-                    y="24"
+                    y="12"
                     textAnchor="middle"
                     fill="#FFF4E6"
-                    fontSize="10"
-                    fontWeight="700"
+                    fontSize="9.5"
+                    fontWeight="600"
                   >
                     GPS · TIMESTAMP
                   </text>

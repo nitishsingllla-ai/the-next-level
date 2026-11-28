@@ -6,6 +6,7 @@ import { useAppCore } from '../context/AppContext'
 import {
   getEngineProjectWorld,
   registerScrollEngineRoot,
+  setEngineChapter,
   subscribeEngineProjectWorld,
 } from '../motion/scrollEngineStore'
 
@@ -18,48 +19,49 @@ interface ChapterConfig {
   tint: string
 }
 
+// Balanced luminous color grading per district — preserves rich art instead of dark wash
 const CHAPTERS: ChapterConfig[] = [
   {
     id: 'coastline',
     triggerSelector: '#hero-section',
     src: '/assets/art/ncity-hero-1600.jpg',
-    tint: 'linear-gradient(180deg, rgba(21,16,32,0.18) 0%, rgba(21,16,32,0.68) 100%)',
+    tint: 'linear-gradient(180deg, rgba(21,16,32,0.06) 0%, rgba(21,16,32,0.42) 100%)',
   },
   {
     id: 'boulevard',
     triggerSelector: '#section-about',
     src: '/assets/art/ncity-boulevard.jpg',
-    tint: 'linear-gradient(180deg, rgba(28,16,38,0.52) 0%, rgba(18,12,28,0.82) 100%)',
+    tint: 'linear-gradient(180deg, rgba(28,16,38,0.22) 0%, rgba(18,12,28,0.52) 100%)',
   },
   {
     id: 'garage',
     triggerSelector: '#section-skills',
     src: '/assets/art/tech-garage.jpg',
-    tint: 'linear-gradient(180deg, rgba(16,18,40,0.62) 0%, rgba(18,12,30,0.84) 100%)',
+    tint: 'linear-gradient(180deg, rgba(16,18,40,0.26) 0%, rgba(18,12,30,0.54) 100%)',
   },
   {
     id: 'mission',
     triggerSelector: '#section-contributions',
     src: '/assets/art/mission-hq.jpg',
-    tint: 'linear-gradient(180deg, rgba(14,18,38,0.66) 0%, rgba(16,12,28,0.86) 100%)',
+    tint: 'linear-gradient(180deg, rgba(14,18,38,0.28) 0%, rgba(16,12,28,0.56) 100%)',
   },
   {
     id: 'projects',
     triggerSelector: '#section-projects',
     src: '/assets/art/ncity-hero-1600.jpg',
-    tint: 'linear-gradient(180deg, rgba(18,14,34,0.58) 0%, rgba(15,11,26,0.86) 100%)',
+    tint: 'linear-gradient(180deg, rgba(18,14,34,0.24) 0%, rgba(15,11,26,0.54) 100%)',
   },
   {
     id: 'university',
     triggerSelector: '#section-education',
     src: '/assets/art/university-campus.jpg',
-    tint: 'linear-gradient(180deg, rgba(34,20,24,0.54) 0%, rgba(16,12,28,0.86) 100%)',
+    tint: 'linear-gradient(180deg, rgba(34,20,24,0.20) 0%, rgba(16,12,28,0.54) 100%)',
   },
   {
     id: 'midnight',
     triggerSelector: '#section-contact',
     src: '/assets/art/coastal-comms.jpg',
-    tint: 'linear-gradient(180deg, rgba(8,6,22,0.58) 0%, rgba(7,5,16,0.92) 100%)',
+    tint: 'linear-gradient(180deg, rgba(10,8,24,0.28) 0%, rgba(7,5,16,0.68) 100%)',
   },
 ]
 
@@ -68,19 +70,17 @@ const PROJECT_BG_MAP: Record<PersonalProject['id'], string> = Object.fromEntries
 ) as Record<PersonalProject['id'], string>
 
 export const CinematicScrollEngine: React.FC = memo(() => {
-  const { resolvedQuality, reduceMotion, introActive } = useAppCore()
+  const { resolvedQuality, reduceMotion, pauseBackground, introActive } = useAppCore()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const plateRefs = useRef<Array<HTMLDivElement | null>>([])
   const tintRefs = useRef<Array<HTMLDivElement | null>>([])
-  const fgSweepRef = useRef<HTMLDivElement | null>(null)
   const starsRef = useRef<HTMLDivElement | null>(null)
   const cloudsRef = useRef<HTMLDivElement | null>(null)
 
   const [projectWorldId, setProjectWorldId] = useState<PersonalProject['id']>(() =>
     getEngineProjectWorld(),
   )
-  // Track the active scroll chapter so ONLY current + adjacent chapter images are mounted
-  // (Prevents upfront 1.2MB download from blocking mobile LCP!)
+  // Windowed mount: current + adjacent chapter images only (protects initial LCP & memory)
   const [activeIdx, setActiveIdx] = useState<number>(0)
 
   useEffect(() => {
@@ -103,17 +103,21 @@ export const CinematicScrollEngine: React.FC = memo(() => {
 
     plates.forEach((p, idx) => {
       if (!p) return
-      gsap.set(p, { opacity: idx === 0 ? 1 : 0, scale: 1, yPercent: 0 })
+      gsap.set(p, {
+        opacity: idx === 0 ? 1 : 0,
+        scale: 1,
+        yPercent: 0,
+        clipPath: idx === 0 ? 'inset(0% 0% 0% 0%)' : 'inset(6% 0% 0% 0%)',
+      })
     })
     tints.forEach((t, idx) => {
       if (!t) return
       gsap.set(t, { opacity: idx === 0 ? 1 : 0 })
     })
     if (starsRef.current) gsap.set(starsRef.current, { opacity: 0 })
-    if (fgSweepRef.current) gsap.set(fgSweepRef.current, { xPercent: 110, opacity: 0 })
 
     const ctx = gsap.context(() => {
-      // Chapter visibility tracker (fires only once per section boundary -> mounts only current + adjacent img)
+      // Chapter visibility tracker
       CHAPTERS.forEach((chapter, idx) => {
         const triggerEl = document.querySelector(chapter.triggerSelector)
         if (!triggerEl) return
@@ -121,12 +125,18 @@ export const CinematicScrollEngine: React.FC = memo(() => {
           trigger: triggerEl,
           start: 'top 70%',
           end: 'bottom 30%',
-          onEnter: () => setActiveIdx(idx),
-          onEnterBack: () => setActiveIdx(idx),
+          onEnter: () => {
+            setActiveIdx(idx)
+            setEngineChapter(idx)
+          },
+          onEnterBack: () => {
+            setActiveIdx(idx)
+            setEngineChapter(idx)
+          },
         })
       })
 
-      // Cross-chapter continuous reversible transitions using GPU opacity & transforms only
+      // Architectural Portal & Depth Transitions between districts
       CHAPTERS.forEach((chapter, idx) => {
         if (idx === 0) return
         const triggerEl = document.querySelector(chapter.triggerSelector)
@@ -142,7 +152,7 @@ export const CinematicScrollEngine: React.FC = memo(() => {
             start: 'top 55%',
             end: 'bottom 45%',
             onEnter: () => {
-              gsap.to(nextPlate, { opacity: 1, duration: 0.25, overwrite: true })
+              gsap.to(nextPlate, { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.25, overwrite: true })
               gsap.to(prevPlate, { opacity: 0, duration: 0.25, overwrite: true })
               if (nextTint && prevTint) {
                 gsap.to(nextTint, { opacity: 1, duration: 0.25, overwrite: true })
@@ -164,20 +174,31 @@ export const CinematicScrollEngine: React.FC = memo(() => {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: triggerEl,
-            start: 'top 85%',
-            end: 'top 20%',
+            start: 'top 88%',
+            end: 'top 18%',
             scrub: 0.25,
           },
         })
 
         tl.fromTo(
           nextPlate,
-          { opacity: 0, scale: isMobile ? 1 : 1.04, yPercent: isMobile ? 0 : 1.5 },
-          { opacity: 1, scale: 1, yPercent: 0, ease: 'none' },
+          {
+            opacity: 0,
+            scale: isMobile ? 1 : 1.055,
+            yPercent: isMobile ? 0 : 1.6,
+            clipPath: isMobile ? 'inset(0% 0% 0% 0%)' : 'inset(7% 0% 0% 0%)',
+          },
+          {
+            opacity: 1,
+            scale: 1,
+            yPercent: 0,
+            clipPath: 'inset(0% 0% 0% 0%)',
+            ease: 'none',
+          },
           0,
         ).to(
           prevPlate,
-          { opacity: 0, scale: isMobile ? 1 : 0.99, yPercent: isMobile ? 0 : -1.5, ease: 'none' },
+          { opacity: 0, scale: isMobile ? 1 : 0.985, yPercent: isMobile ? 0 : -1.5, ease: 'none' },
           0,
         )
 
@@ -191,27 +212,7 @@ export const CinematicScrollEngine: React.FC = memo(() => {
       })
 
       if (!isLite) {
-        // Signature Foreground Architectural Wipe: Hero -> About Me Boulevard
-        const aboutEl = document.querySelector('#section-about')
-        if (aboutEl && fgSweepRef.current && !isMobile) {
-          gsap.fromTo(
-            fgSweepRef.current,
-            { xPercent: 110, opacity: 0.9 },
-            {
-              xPercent: -115,
-              opacity: 0.9,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: aboutEl,
-                start: 'top 95%',
-                end: 'top 10%',
-                scrub: 0.2,
-              },
-            },
-          )
-        }
-
-        // Distant Cloud Drift scrubbed cleanly across scroll
+        // Distant Warm Sunlight Cloud Drift across scroll
         if (cloudsRef.current && !isMobile) {
           gsap.fromTo(
             cloudsRef.current,
@@ -236,7 +237,7 @@ export const CinematicScrollEngine: React.FC = memo(() => {
             starsRef.current,
             { opacity: 0 },
             {
-              opacity: 0.85,
+              opacity: 0.9,
               ease: 'none',
               scrollTrigger: {
                 trigger: contactEl,
@@ -260,10 +261,11 @@ export const CinematicScrollEngine: React.FC = memo(() => {
   return (
     <div
       ref={rootRef}
+      data-paused={pauseBackground || reduceMotion ? 'true' : 'false'}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#151020] select-none"
     >
-      {/* Layers 3 & 4: Mount ONLY current + adjacent chapter <img> (0 competition with hero LCP!) */}
+      {/* Luminous District Art Plates (windowed mount for current + adjacent chapters) */}
       {CHAPTERS.map((chapter, idx) => {
         const isCoastline = idx === 0
         const withinWindow = !introActive && Math.abs(idx - activeIdx) <= 1
@@ -274,21 +276,21 @@ export const CinematicScrollEngine: React.FC = memo(() => {
             ref={(el) => {
               plateRefs.current[idx] = el
             }}
-            className="absolute inset-0"
+            className="absolute inset-0 will-change-transform"
           >
             {!isCoastline && withinWindow && (
               <img
                 src={src}
                 alt=""
                 decoding="async"
-                className="h-full w-full object-cover object-center opacity-55"
+                className="h-full w-full object-cover object-center opacity-88"
               />
             )}
           </div>
         )
       })}
 
-      {/* Layer 1: Atmospheric Scroll-Controlled Sky & Lighting Tints */}
+      {/* Atmospheric Scroll-Controlled Color Grading */}
       {CHAPTERS.map((chapter, idx) => (
         <div
           key={`tint-${chapter.id}`}
@@ -300,16 +302,17 @@ export const CinematicScrollEngine: React.FC = memo(() => {
         />
       ))}
 
-      {/* Layer 2: Distant Cloud Veil & Midnight Starfield */}
+      {/* Soft Upper-Sky Atmospheric Warmth (respects Pause Background) */}
       <div
         ref={cloudsRef}
-        className="absolute inset-x-[-10%] top-0 h-[42%] opacity-25"
+        className="hero-cloud-veil absolute inset-x-[-10%] top-0 h-[38%] opacity-25 mix-blend-screen"
         style={{
           background:
-            'radial-gradient(ellipse 46% 38% at 28% 36%, rgba(255,212,170,0.3), transparent 72%), radial-gradient(ellipse 42% 36% at 74% 30%, rgba(255,114,182,0.22), transparent 72%)',
+            'radial-gradient(ellipse 46% 38% at 28% 36%, rgba(255,212,170,0.32), transparent 72%), radial-gradient(ellipse 42% 36% at 74% 30%, rgba(255,114,182,0.20), transparent 72%)',
         }}
       />
 
+      {/* Crisp Midnight Finale Constellation Field */}
       <div
         ref={starsRef}
         className="absolute inset-0 opacity-0"
@@ -319,44 +322,12 @@ export const CinematicScrollEngine: React.FC = memo(() => {
         }}
       />
 
-      {/* Layer 6: Lightweight Context Energy Lines reacting to --engine-accent */}
-      <svg
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full opacity-28"
-      >
-        <path
-          d="M -40 720 Q 340 580 720 660 T 1480 560"
-          fill="none"
-          stroke="var(--engine-accent, #50E3D1)"
-          strokeWidth="1.5"
-          strokeDasharray="12 10"
-        />
-        <path
-          d="M -40 780 Q 420 660 820 730 T 1480 650"
-          fill="none"
-          stroke="#FF72B6"
-          strokeOpacity="0.45"
-          strokeWidth="1.2"
-        />
-      </svg>
-
-      {/* Layer 5: Signature Foreground Architectural Sweep (Hero -> Boulevard Wipe) */}
-      <div
-        ref={fgSweepRef}
-        className="absolute inset-y-0 right-0 w-[34vw] max-w-[420px] opacity-0"
-        style={{
-          background:
-            'linear-gradient(90deg, transparent 0%, rgba(16,11,26,0.92) 32%, rgba(21,16,32,0.98) 65%, transparent 100%)',
-        }}
-      />
-
-      {/* Layer 7: Static Readability Scrim */}
+      {/* Subtle Localized Edge Vignette — keeps center bright & text sharp */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, rgba(18,13,28,0.45) 0%, rgba(15,10,24,0.78) 100%)',
+            'radial-gradient(circle at 55% 42%, rgba(18,13,28,0.08) 0%, rgba(15,10,24,0.44) 100%)',
         }}
       />
     </div>

@@ -14,6 +14,8 @@ export const SettingsModal: React.FC = () => {
     resolvedQuality,
     reduceMotion,
     setReduceMotion,
+    pauseBackground,
+    setPauseBackground,
     privacy,
     setPrivacy,
     resetExploration,
@@ -103,7 +105,16 @@ export const SettingsModal: React.FC = () => {
             Accessibility &amp; Motion
           </div>
           <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
-            <span>Reduce Animations (disables parallax &amp; particles)</span>
+            <span>Pause Background Animations (keep scene crisp &amp; still)</span>
+            <input
+              type="checkbox"
+              checked={pauseBackground}
+              onChange={(e) => setPauseBackground(e.target.checked)}
+              className="h-4 w-4 accent-[#50E3D1]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between text-xs text-[#FFF4E6]">
+            <span>Reduce Animations (minimal motion across site)</span>
             <input
               type="checkbox"
               checked={reduceMotion}

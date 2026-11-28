@@ -10,9 +10,9 @@ export const PlayerProfile: React.FC = memo(() => {
     <section
       id="section-about"
       aria-labelledby="heading-about"
-      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/55 py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/28 py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+      <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Asymmetric Editorial Top Row */}
         <div className="grid items-start gap-12 lg:grid-cols-12">
           {/* Left: Monogram & Identity Editorial Column */}

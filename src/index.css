@@ -185,12 +185,17 @@ body {
   animation: busGlide 9s ease-in-out infinite;
 }
 
-/* Pause environmental animations automatically when scrolled out of viewport */
+/* Pause environmental animations automatically when scrolled out of viewport or user pauses background */
 [data-paused="true"] .hero-ocean-glint,
 [data-paused="true"] .hero-cloud-veil,
 [data-paused="true"] .hero-sun-pulse,
 [data-paused="true"] .animate-bus-glide,
-[data-paused="true"] .animate-signal {
+[data-paused="true"] .animate-signal,
+.pause-background .hero-ocean-glint,
+.pause-background .hero-cloud-veil,
+.pause-background .hero-sun-pulse,
+.pause-background .animate-bus-glide,
+.pause-background .animate-signal {
   animation-play-state: paused !important;
 }
 
