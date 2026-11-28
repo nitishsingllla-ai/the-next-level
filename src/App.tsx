@@ -15,6 +15,7 @@ import { PortfolioAssistant } from './components/PortfolioAssistant'
 import { CameraTransitionOverlay } from './components/CameraTransitionOverlay'
 import { DevPerfMonitor } from './components/DevPerfMonitor'
 import { FacultyMode } from './components/FacultyMode'
+import { CinematicScrollEngine } from './components/CinematicScrollEngine'
 
 const DirectorMode = lazy(() =>
   import('./components/DirectorMode').then((m) => ({ default: m.DirectorMode })),
@@ -43,7 +44,9 @@ const AppShell: React.FC = () => {
 
       <PersistentNavbar />
 
-      <div id="main-content">
+      {mode === 'story' && <CinematicScrollEngine />}
+
+      <div id="main-content" className="relative z-10">
         {mode === 'faculty' ? (
           <FacultyMode />
         ) : (

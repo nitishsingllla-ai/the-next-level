@@ -2,6 +2,7 @@ import React, { memo, useMemo, useState } from 'react'
 import { Briefcase, Code2, Compass, Cpu, Wrench } from 'lucide-react'
 import { SKILLS_DATA, type SkillItem } from '../data/portfolioData'
 import { useAppActions } from '../context/AppContext'
+import { setEngineSkillAccent } from '../motion/scrollEngineStore'
 
 const CATEGORIES: Array<{ id: SkillItem['category']; label: string }> = [
   { id: 'PROGRAMMING', label: 'Programming' },
@@ -36,7 +37,7 @@ export const SkillGarage: React.FC = memo(() => {
     <section
       id="section-skills"
       aria-labelledby="heading-skills"
-      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#171226] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/55 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Header */}
@@ -81,7 +82,10 @@ export const SkillGarage: React.FC = memo(() => {
                       <button
                         key={skill.id}
                         type="button"
-                        onClick={() => setSelectedSkillId(skill.id)}
+                        onClick={() => {
+                          setSelectedSkillId(skill.id)
+                          setEngineSkillAccent(skill.accent)
+                        }}
                         className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition duration-150 ${
                           active
                             ? 'bg-[#252044] text-[#FFF4E6] ring-1'

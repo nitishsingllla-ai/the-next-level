@@ -19,6 +19,10 @@ const LAST_NAME_GROUPS = ['SI', 'NG', 'LA']
 
 const IDLE_DECODE_URLS = [
   '/assets/art/ncity-map-1600.jpg',
+  '/assets/art/ncity-boulevard.jpg',
+  '/assets/art/tech-garage.jpg',
+  '/assets/art/mission-hq.jpg',
+  '/assets/art/university-campus.jpg',
   '/assets/art/coastal-comms.jpg',
   '/assets/screenshots/urbanpulse.jpg',
   '/assets/art/springsage-valley.jpg',

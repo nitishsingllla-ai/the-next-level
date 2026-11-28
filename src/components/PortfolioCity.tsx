@@ -38,7 +38,7 @@ export const PortfolioCity: React.FC = memo(() => {
     <section
       id="city-map-section"
       aria-label="N-City Illustrated Coastal Island Map"
-      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020] py-16 lg:py-24"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/58 py-16 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Header */}

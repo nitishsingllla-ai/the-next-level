@@ -2,6 +2,7 @@ import React, { memo } from 'react'
 import { Award, Compass, GraduationCap } from 'lucide-react'
 import { CLUB_MEMBERSHIPS, PERSONAL_INFO } from '../data/portfolioData'
 import { useAppActions } from '../context/AppContext'
+import { setEngineClubAccent } from '../motion/scrollEngineStore'
 
 const ClubEmblem: React.FC<{ type: 'shark' | 'dev' | 'iris'; accent: string }> = ({
   type,
@@ -55,7 +56,7 @@ export const AchievementGallery: React.FC = memo(() => {
     <section
       id="section-education"
       aria-labelledby="heading-education"
-      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/55 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -139,7 +140,8 @@ export const AchievementGallery: React.FC = memo(() => {
               {CLUB_MEMBERSHIPS.map((club) => (
                 <article
                   key={club.id}
-                  className="group flex items-center gap-5 rounded-2xl bg-[#1b142d]/85 p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-[#221a38]"
+                  onMouseEnter={() => setEngineClubAccent(club.accent)}
+                  className="group flex items-center gap-5 rounded-2xl bg-[#1b142d]/88 p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-[#221a38]"
                 >
                   <div className="transition-transform duration-200 group-hover:scale-105">
                     <ClubEmblem type={club.emblemType} accent={club.accent} />

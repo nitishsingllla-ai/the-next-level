@@ -1,12 +1,17 @@
-import React, { memo } from 'react'
+import React, { memo, useEffect } from 'react'
 import { ArrowLeft, ArrowRight, Compass } from 'lucide-react'
 import { PERSONAL_PROJECTS } from '../data/portfolioData'
 import { useAppCore } from '../context/AppContext'
+import { setEngineProjectWorld } from '../motion/scrollEngineStore'
 import { WorldTransformationEngine } from './WorldTransformationEngine'
 import { ProjectCaseStudy } from './ProjectCaseStudy'
 
 export const InnovationDistrict: React.FC = memo(() => {
   const { activeProjectId, setActiveProjectId, navigateToSection } = useAppCore()
+
+  useEffect(() => {
+    setEngineProjectWorld(activeProjectId)
+  }, [activeProjectId])
 
   const activeIdx = Math.max(
     0,
@@ -28,7 +33,7 @@ export const InnovationDistrict: React.FC = memo(() => {
     <section
       id="section-projects"
       aria-labelledby="heading-projects"
-      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#171226] py-20 lg:py-28"
+      className="perf-section scroll-mt-20 border-b border-white/10 bg-[#151020]/55 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {/* Header */}
