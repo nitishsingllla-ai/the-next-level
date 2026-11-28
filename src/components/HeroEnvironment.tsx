@@ -10,9 +10,12 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { BRAND, PERSONAL_INFO } from '../data/portfolioData'
-import { MOTION_EASE, MOTION_TIMING } from '../motion/motionEngine'
+import { MOTION_EASE } from '../motion/motionEngine'
 import { useApp } from '../context/AppContext'
 import { TropicalBackdrop } from './TropicalBackdrop'
+
+const FIRST_NAME_GROUPS = ['NI', 'TI', 'SH']
+const LAST_NAME_GROUPS = ['SI', 'NG', 'LA']
 
 export const HeroEnvironment: React.FC = () => {
   const {
@@ -26,42 +29,123 @@ export const HeroEnvironment: React.FC = () => {
   } = useApp()
 
   const heroRef = useRef<HTMLElement | null>(null)
-  const nameRef = useRef<HTMLHeadingElement | null>(null)
-  const subRef = useRef<HTMLDivElement | null>(null)
-  const actionsRef = useRef<HTMLDivElement | null>(null)
+  const cameraRef = useRef<HTMLDivElement | null>(null)
+  const atmosRef = useRef<HTMLDivElement | null>(null)
+  const topBarRef = useRef<HTMLDivElement | null>(null)
+  const bottomBarRef = useRef<HTMLDivElement | null>(null)
+  const eyebrowRef = useRef<HTMLParagraphElement | null>(null)
+  const nameGroupsRef = useRef<HTMLSpanElement[]>([])
+  const identityRef = useRef<HTMLDivElement | null>(null)
+  const ctaRef = useRef<HTMLDivElement | null>(null)
+  const secondaryRef = useRef<HTMLDivElement | null>(null)
+  const scrollCueRef = useRef<HTMLDivElement | null>(null)
+  const tlRef = useRef<gsap.core.Timeline | null>(null)
 
-  // Seamless lightweight intro directly on the live hero (never hides LCP image or H1)
+  const registerNameGroup = (el: HTMLSpanElement | null, idx: number) => {
+    if (el) nameGroupsRef.current[idx] = el
+  }
+
+  // Coordinated 5.5-second single GSAP trailer timeline (final frame === homepage)
   useEffect(() => {
     if (!introActive || reduceMotion || !heroRef.current) return
 
     const ctx = gsap.context(() => {
+      const groups = nameGroupsRef.current.filter(Boolean)
+      const ctaChildren = ctaRef.current ? Array.from(ctaRef.current.children) : []
+
       const tl = gsap.timeline({
-        defaults: { ease: MOTION_EASE.smoothOut },
         onComplete: () => skipIntro(),
       })
+      tlRef.current = tl
 
+      // 0-1s: Open widescreen cinema letterbox bars & reveal coastline
       tl.fromTo(
-        nameRef.current,
-        { y: 18 },
-        { y: 0, duration: 0.55 },
-        0,
+        [topBarRef.current, bottomBarRef.current],
+        { scaleY: 1 },
+        { scaleY: 0, duration: 1.15, ease: 'power3.inOut' },
+        0.1,
       )
-        .fromTo(
-          subRef.current,
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: MOTION_TIMING.reveal },
-          0.15,
+
+      // 1-2s: Smooth camera push-in toward the coastal city
+      if (cameraRef.current) {
+        tl.fromTo(
+          cameraRef.current,
+          { scale: 1.1, y: 12 },
+          { scale: 1.0, y: 0, duration: 2.3, ease: 'power2.out' },
+          0,
         )
-        .fromTo(
-          actionsRef.current,
-          { y: 12, opacity: 0 },
-          { y: 0, opacity: 1, duration: MOTION_TIMING.reveal },
-          0.28,
+      }
+
+      // 2-3s: Atmospheric clouds, sun lighting & ocean reflections emerge + eyebrow reveal
+      if (atmosRef.current) {
+        tl.fromTo(
+          atmosRef.current,
+          { opacity: 0.25 },
+          { opacity: 1, duration: 1.2, ease: 'power2.out' },
+          1.7,
         )
+      }
+      tl.fromTo(
+        eyebrowRef.current,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.55, ease: MOTION_EASE.smoothOut },
+        2.45,
+      )
+
+      // 3-4s: Coordinated letter-group mask reveal for NITISH SINGLA
+      tl.fromTo(
+        groups,
+        { yPercent: 112, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.72,
+          stagger: 0.075,
+          ease: 'power4.out',
+        },
+        2.95,
+      )
+
+      // 4-5s: Staggered reveal of professional identity, intro & 3 main CTA buttons
+      tl.fromTo(
+        identityRef.current,
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.55, ease: MOTION_EASE.smoothOut },
+        3.95,
+      ).fromTo(
+        ctaChildren,
+        { opacity: 0, y: 14 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.48,
+          stagger: 0.08,
+          ease: MOTION_EASE.smoothOut,
+        },
+        4.25,
+      )
+
+      // 5-5.5s: Settle into live interactive homepage with secondary shortcuts & scroll cue
+      tl.fromTo(
+        [secondaryRef.current, scrollCueRef.current],
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.45, ease: MOTION_EASE.smoothOut },
+        4.95,
+      )
     }, heroRef)
 
-    return () => ctx.revert()
+    return () => {
+      tlRef.current = null
+      ctx.revert()
+    }
   }, [introActive, reduceMotion, skipIntro])
+
+  const handleSkipIntro = () => {
+    if (tlRef.current) {
+      tlRef.current.progress(1)
+    }
+    skipIntro()
+  }
 
   return (
     <section
@@ -70,37 +154,71 @@ export const HeroEnvironment: React.FC = () => {
       aria-label="Homepage Hero — Nitish Singla"
       className="relative flex min-h-[calc(100vh-12px)] flex-col justify-between overflow-hidden pt-20 pb-8"
     >
-      <TropicalBackdrop />
+      <TropicalBackdrop cameraRef={cameraRef} atmosRef={atmosRef} />
 
-      {/* Immediate Skip Intro button ONLY while intro timeline is playing */}
-      {introActive && (
-        <button
-          type="button"
-          onClick={skipIntro}
-          className="fixed top-20 right-6 z-40 rounded-full border border-white/25 bg-[#151020]/85 px-4 py-2 text-xs font-bold tracking-widest text-[#FFF4E6] uppercase backdrop-blur-md transition hover:border-[#50E3D1] hover:text-[#50E3D1]"
-        >
-          Skip Intro
-        </button>
+      {/* Widescreen Cinema Letterbox Bars (only active during 0-1.3s intro open) */}
+      {introActive && !reduceMotion && (
+        <>
+          <div
+            ref={topBarRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[12vh] origin-top bg-[#0b0712] will-change-transform"
+          />
+          <div
+            ref={bottomBarRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[12vh] origin-bottom bg-[#0b0712] will-change-transform"
+          />
+          <button
+            type="button"
+            onClick={handleSkipIntro}
+            className="fixed top-20 right-6 z-40 rounded-full border border-white/25 bg-[#151020]/90 px-4 py-2 text-xs font-bold tracking-widest text-[#FFF4E6] uppercase transition hover:border-[#50E3D1] hover:text-[#50E3D1]"
+          >
+            Skip Intro
+          </button>
+        </>
       )}
 
       {/* Main Editorial Hero Composition */}
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-10 sm:px-6 lg:px-10">
         <div className="max-w-4xl">
-          <p className="text-xs font-bold tracking-[0.28em] text-[#50E3D1] uppercase drop-shadow">
+          <p
+            ref={eyebrowRef}
+            className="text-xs font-bold tracking-[0.3em] text-[#50E3D1] uppercase drop-shadow"
+          >
             {BRAND.siteName} · {BRAND.subtitle} · {BRAND.cityName}
           </p>
 
+          {/* Dominant Oversized Masked Typography: NITISH (Warm Ivory) + SINGLA (Pink -> Orange) */}
           <h1
-            ref={nameRef}
-            className="mt-3 font-display text-6xl leading-[0.86] tracking-wide text-[#FFF4E6] drop-shadow-[0_14px_38px_rgba(0,0,0,0.68)] sm:text-8xl lg:text-[8.5rem]"
+            aria-label="Nitish Singla"
+            className="mt-3 font-display text-6xl leading-[0.86] tracking-wide sm:text-8xl lg:text-[8.6rem]"
           >
-            NITISH{' '}
-            <span className="bg-gradient-to-r from-[#FF72B6] via-[#FFAC60] to-[#50E3D1] bg-clip-text text-transparent">
-              SINGLA
+            <span className="inline-flex overflow-hidden py-1 text-[#FFF4E6] drop-shadow-[0_14px_38px_rgba(0,0,0,0.68)]">
+              {FIRST_NAME_GROUPS.map((grp, i) => (
+                <span
+                  key={grp}
+                  ref={(el) => registerNameGroup(el, i)}
+                  className="inline-block will-change-transform"
+                >
+                  {grp}
+                </span>
+              ))}
+            </span>{' '}
+            <span className="inline-flex overflow-hidden py-1 drop-shadow-[0_14px_38px_rgba(0,0,0,0.58)]">
+              {LAST_NAME_GROUPS.map((grp, i) => (
+                <span
+                  key={grp}
+                  ref={(el) => registerNameGroup(el, FIRST_NAME_GROUPS.length + i)}
+                  className="inline-block bg-gradient-to-r from-[#FF72B6] to-[#FFAC60] bg-clip-text text-transparent will-change-transform"
+                >
+                  {grp}
+                </span>
+              ))}
             </span>
           </h1>
 
-          <div ref={subRef} className="mt-5 max-w-2xl space-y-2.5">
+          <div ref={identityRef} className="mt-5 max-w-2xl space-y-2.5">
             <p className="font-heading text-lg font-semibold tracking-wide text-[#FFAC60] sm:text-2xl">
               {PERSONAL_INFO.identity}
             </p>
@@ -109,12 +227,12 @@ export const HeroEnvironment: React.FC = () => {
             </p>
           </div>
 
-          {/* 3 Primary Hero Actions */}
-          <div ref={actionsRef} className="mt-8 flex flex-wrap items-center gap-3.5">
+          {/* 3 Refined Hero Actions with Specular Sweep */}
+          <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3.5">
             <button
               type="button"
               onClick={() => navigateToSection('city-map')}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF72B6] to-[#FFAC60] px-6 py-3.5 text-sm font-extrabold tracking-wider text-[#151020] shadow-xl shadow-[#FF72B6]/20 transition duration-200 hover:scale-[1.02]"
+              className="hero-cta inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF72B6] to-[#FFAC60] px-6 py-3.5 text-sm font-extrabold tracking-wider text-[#151020] shadow-lg"
             >
               <MapPin className="h-4 w-4" />
               EXPLORE MY WORLD
@@ -123,7 +241,7 @@ export const HeroEnvironment: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateToSection('projects', { withCameraCue: true })}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-[#151020]/75 px-5 py-3.5 text-sm font-bold tracking-wider text-[#FFF4E6] backdrop-blur-md transition duration-200 hover:border-[#FFAC60] hover:text-[#FFAC60]"
+              className="hero-cta inline-flex items-center gap-2 rounded-xl border border-white/25 bg-[#151020]/82 px-5 py-3.5 text-sm font-bold tracking-wider text-[#FFF4E6] hover:border-[#FFAC60] hover:text-[#FFAC60]"
             >
               <Layers className="h-4 w-4 text-[#FFAC60]" />
               VIEW PROJECTS
@@ -132,15 +250,18 @@ export const HeroEnvironment: React.FC = () => {
             <button
               type="button"
               onClick={() => setMode('faculty')}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#50E3D1]/50 bg-[#151020]/75 px-5 py-3.5 text-sm font-bold tracking-wider text-[#50E3D1] backdrop-blur-md transition duration-200 hover:bg-[#50E3D1]/20"
+              className="hero-cta inline-flex items-center gap-2 rounded-xl border border-[#50E3D1]/50 bg-[#151020]/82 px-5 py-3.5 text-sm font-bold tracking-wider text-[#50E3D1] hover:border-[#50E3D1] hover:bg-[#50E3D1]/15"
             >
               <GraduationCap className="h-4 w-4" />
               FACULTY MODE
             </button>
           </div>
 
-          {/* Clean Secondary Shortcuts: S&AI Open-Source + Director Tour + Replay Intro */}
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#FFF4E6]/85">
+          {/* Secondary Shortcuts */}
+          <div
+            ref={secondaryRef}
+            className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#FFF4E6]/85"
+          >
             <button
               type="button"
               onClick={() => navigateToSection('contributions', { withCameraCue: true })}
@@ -162,7 +283,7 @@ export const HeroEnvironment: React.FC = () => {
             <button
               type="button"
               onClick={replayIntro}
-              className="inline-flex items-center gap-1.5 text-[#FFF4E6]/70 transition hover:text-[#FFF4E6]"
+              className="inline-flex items-center gap-1.5 text-[#FFF4E6]/75 transition hover:text-[#FFF4E6]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Replay Intro
@@ -172,7 +293,7 @@ export const HeroEnvironment: React.FC = () => {
       </div>
 
       {/* Scroll Indicator */}
-      <div className="relative z-10 text-center">
+      <div ref={scrollCueRef} className="relative z-10 text-center">
         <button
           type="button"
           onClick={() => navigateToSection('city-map')}

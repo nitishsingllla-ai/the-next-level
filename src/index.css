@@ -103,36 +103,33 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
-/* Custom subtle animations using GPU-composited transforms only */
-@keyframes palmSway {
+/* Custom subtle animations using GPU-composited transforms & opacity only */
+@keyframes heroOceanGlint {
   0%, 100% {
-    transform: rotate(-1.6deg);
+    opacity: 0.32;
+    transform: translate3d(0, 0, 0) scaleX(0.96);
   }
   50% {
-    transform: rotate(1.8deg);
+    opacity: 0.68;
+    transform: translate3d(12px, 0, 0) scaleX(1.04);
   }
 }
 
-@keyframes cloudDrift {
-  0% {
-    transform: translate3d(-3%, 0, 0);
+@keyframes heroCloudVeil {
+  0%, 100% {
+    transform: translate3d(-2%, 0, 0);
   }
   50% {
-    transform: translate3d(3%, 0, 0);
-  }
-  100% {
-    transform: translate3d(-3%, 0, 0);
+    transform: translate3d(2.5%, 0, 0);
   }
 }
 
-@keyframes oceanShimmer {
+@keyframes heroSunPulse {
   0%, 100% {
-    opacity: 0.48;
-    transform: scaleX(0.97);
+    opacity: 0.38;
   }
   50% {
-    opacity: 0.85;
-    transform: scaleX(1.03);
+    opacity: 0.62;
   }
 }
 
@@ -160,25 +157,65 @@ body {
   }
 }
 
-.animate-bus-glide {
-  animation: busGlide 9s ease-in-out infinite;
+.hero-ocean-glint {
+  animation: heroOceanGlint 6.5s ease-in-out infinite;
 }
 
-.animate-palm {
-  transform-origin: bottom center;
-  animation: palmSway 7s ease-in-out infinite;
+.hero-cloud-veil {
+  animation: heroCloudVeil 26s ease-in-out infinite;
 }
 
-.animate-cloud {
-  animation: cloudDrift 28s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  animation: oceanShimmer 5s ease-in-out infinite;
+.hero-sun-pulse {
+  animation: heroSunPulse 7s ease-in-out infinite;
 }
 
 .animate-signal {
   animation: signalPulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-bus-glide {
+  animation: busGlide 9s ease-in-out infinite;
+}
+
+/* Pause hero environmental animations automatically when scrolled out of viewport */
+[data-paused="true"] .hero-ocean-glint,
+[data-paused="true"] .hero-cloud-veil,
+[data-paused="true"] .hero-sun-pulse {
+  animation-play-state: paused !important;
+}
+
+/* Premium CTA button highlight sweep (GPU transform only, no bounce/glow spam) */
+.hero-cta {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.hero-cta::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 48%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 244, 230, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.hero-cta:hover::after,
+.hero-cta:focus-visible::after {
+  transform: translate3d(420%, 0, 0) skewX(-18deg);
+}
+
+.hero-cta:active {
+  transform: translate3d(0, 1px, 0);
 }
 
 /* Accessible focus outlines */
@@ -192,11 +229,11 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .animate-palm,
-  .animate-cloud,
-  .animate-shimmer,
   .animate-signal,
-  .animate-bus-glide {
+  .animate-bus-glide,
+  .hero-ocean-glint,
+  .hero-cloud-veil,
+  .hero-sun-pulse {
     animation: none !important;
   }
   *,
@@ -212,11 +249,11 @@ html.reduce-motion {
   scroll-behavior: auto;
 }
 
-.reduce-motion .animate-palm,
-.reduce-motion .animate-cloud,
-.reduce-motion .animate-shimmer,
 .reduce-motion .animate-signal,
-.reduce-motion .animate-bus-glide {
+.reduce-motion .animate-bus-glide,
+.reduce-motion .hero-ocean-glint,
+.reduce-motion .hero-cloud-veil,
+.reduce-motion .hero-sun-pulse {
   animation: none !important;
 }
 
