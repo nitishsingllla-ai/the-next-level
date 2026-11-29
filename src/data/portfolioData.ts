@@ -1225,7 +1225,7 @@ export const DIRECTOR_SEQUENCE: DirectorSlide[] = [
     title: 'COMMUNICATION TOWER — CONNECT',
     subtitle: 'BUILD. INNOVATE. EXPLORE. REPEAT.',
     caption:
-      'Explore GitHub, connect on LinkedIn, or switch to Faculty Mode for one-click 10-mark academic rubric evaluation.',
+      'Explore GitHub, connect on LinkedIn, or switch to Faculty Mode for a concise structured evaluation view.',
     durationSec: 7,
     accent: '#50E3D1',
   },
